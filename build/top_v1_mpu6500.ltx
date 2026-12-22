@@ -1,0 +1,1140 @@
+{
+    "ltx_root": {
+        "version": 4,
+        "minor": 0,
+        "ltx_data": [
+            {
+                "name": "EDA_PROBESET",
+                "active": true,
+                "debug_cores": [
+                    {
+                        "type": "XSDB_V3",
+                        "name": "dbg_hub",
+                        "spec": "labtools_xsdbm_v3",
+                        "clk_input_freq_hz": "100000000"
+                    },
+                    {
+                        "type": "ILA_V3",
+                        "name": "u_ila_0",
+                        "spec": "labtools_ila_v6",
+                        "ipName": "ila",
+                        "core_location": {
+                            "user_chain": 1,
+                            "slave_index": 0,
+                            "bscan_switch_index": 0
+                        },
+                        "uuid": "23E7D65A79BC59F7BC47406C1714DFAE",
+                        "pins": [
+                            {
+                                "name": "probe0",
+                                "id": 0,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 0,
+                                "nets": [
+                                    {
+                                        "name": "spi_cs_n_OBUF",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe1",
+                                "id": 1,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 1,
+                                "nets": [
+                                    {
+                                        "name": "spi_sclk_OBUF",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe2",
+                                "id": 2,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 2,
+                                "nets": [
+                                    {
+                                        "name": "spi_mosi_OBUF",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe3",
+                                "id": 3,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 3,
+                                "nets": [
+                                    {
+                                        "name": "spi_miso_IBUF",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe4",
+                                "id": 4,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 4,
+                                "nets": [
+                                    {
+                                        "name": "data_valid",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe5",
+                                "id": 5,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 5,
+                                "nets": [
+                                    {
+                                        "name": "angle_valid",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe6",
+                                "id": 6,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 7,
+                                "portIndex": 6,
+                                "nets": [
+                                    {
+                                        "name": "who_am_i_1",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "who_am_i_1[7]"
+                                            },
+                                            {
+                                                "name": "who_am_i_1[6]"
+                                            },
+                                            {
+                                                "name": "who_am_i_1[5]"
+                                            },
+                                            {
+                                                "name": "who_am_i_1[4]"
+                                            },
+                                            {
+                                                "name": "who_am_i_1[3]"
+                                            },
+                                            {
+                                                "name": "who_am_i_1[2]"
+                                            },
+                                            {
+                                                "name": "who_am_i_1[1]"
+                                            },
+                                            {
+                                                "name": "who_am_i_1[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe7",
+                                "id": 7,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 7,
+                                "nets": [
+                                    {
+                                        "name": "accel_x_1",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "accel_x_1[15]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[14]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[13]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[12]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[11]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[10]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[9]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[8]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[7]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[6]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[5]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[4]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[3]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[2]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[1]"
+                                            },
+                                            {
+                                                "name": "accel_x_1[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe8",
+                                "id": 8,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 8,
+                                "nets": [
+                                    {
+                                        "name": "accel_y_1",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "accel_y_1[15]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[14]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[13]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[12]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[11]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[10]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[9]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[8]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[7]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[6]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[5]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[4]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[3]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[2]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[1]"
+                                            },
+                                            {
+                                                "name": "accel_y_1[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe9",
+                                "id": 9,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 9,
+                                "nets": [
+                                    {
+                                        "name": "accel_z_1",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "accel_z_1[15]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[14]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[13]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[12]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[11]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[10]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[9]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[8]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[7]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[6]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[5]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[4]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[3]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[2]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[1]"
+                                            },
+                                            {
+                                                "name": "accel_z_1[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe10",
+                                "id": 10,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 10,
+                                "nets": [
+                                    {
+                                        "name": "gyro_x",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "gyro_x[15]"
+                                            },
+                                            {
+                                                "name": "gyro_x[14]"
+                                            },
+                                            {
+                                                "name": "gyro_x[13]"
+                                            },
+                                            {
+                                                "name": "gyro_x[12]"
+                                            },
+                                            {
+                                                "name": "gyro_x[11]"
+                                            },
+                                            {
+                                                "name": "gyro_x[10]"
+                                            },
+                                            {
+                                                "name": "gyro_x[9]"
+                                            },
+                                            {
+                                                "name": "gyro_x[8]"
+                                            },
+                                            {
+                                                "name": "gyro_x[7]"
+                                            },
+                                            {
+                                                "name": "gyro_x[6]"
+                                            },
+                                            {
+                                                "name": "gyro_x[5]"
+                                            },
+                                            {
+                                                "name": "gyro_x[4]"
+                                            },
+                                            {
+                                                "name": "gyro_x[3]"
+                                            },
+                                            {
+                                                "name": "gyro_x[2]"
+                                            },
+                                            {
+                                                "name": "gyro_x[1]"
+                                            },
+                                            {
+                                                "name": "gyro_x[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe11",
+                                "id": 11,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 11,
+                                "nets": [
+                                    {
+                                        "name": "gyro_y",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "gyro_y[15]"
+                                            },
+                                            {
+                                                "name": "gyro_y[14]"
+                                            },
+                                            {
+                                                "name": "gyro_y[13]"
+                                            },
+                                            {
+                                                "name": "gyro_y[12]"
+                                            },
+                                            {
+                                                "name": "gyro_y[11]"
+                                            },
+                                            {
+                                                "name": "gyro_y[10]"
+                                            },
+                                            {
+                                                "name": "gyro_y[9]"
+                                            },
+                                            {
+                                                "name": "gyro_y[8]"
+                                            },
+                                            {
+                                                "name": "gyro_y[7]"
+                                            },
+                                            {
+                                                "name": "gyro_y[6]"
+                                            },
+                                            {
+                                                "name": "gyro_y[5]"
+                                            },
+                                            {
+                                                "name": "gyro_y[4]"
+                                            },
+                                            {
+                                                "name": "gyro_y[3]"
+                                            },
+                                            {
+                                                "name": "gyro_y[2]"
+                                            },
+                                            {
+                                                "name": "gyro_y[1]"
+                                            },
+                                            {
+                                                "name": "gyro_y[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe12",
+                                "id": 12,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 12,
+                                "nets": [
+                                    {
+                                        "name": "roll_q9_7_1",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "roll_q9_7_1[15]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[14]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[13]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[12]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[11]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[10]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[9]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[8]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[7]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[6]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[5]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[4]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[3]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[2]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[1]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7_1[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe13",
+                                "id": 13,
+                                "type": "DATA_TRIGGER",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 13,
+                                "nets": [
+                                    {
+                                        "name": "pitch_q9_7_1",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "pitch_q9_7_1[15]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[14]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[13]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[12]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[11]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[10]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[9]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[8]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[7]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[6]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[5]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[4]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[3]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[2]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[1]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7_1[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "VIO_V2",
+                        "name": "u_vio_0",
+                        "spec": "labtools_vio_v3",
+                        "ipName": "vio",
+                        "core_location": {
+                            "user_chain": 1,
+                            "slave_index": 1,
+                            "bscan_switch_index": 0
+                        },
+                        "uuid": "A54DA4D953E355C6BABCA11ABD8CD507",
+                        "pins": [
+                            {
+                                "name": "probe_in0",
+                                "id": 14,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 7,
+                                "portIndex": 0,
+                                "nets": [
+                                    {
+                                        "name": "who_am_i",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "who_am_i[7]"
+                                            },
+                                            {
+                                                "name": "who_am_i[6]"
+                                            },
+                                            {
+                                                "name": "who_am_i[5]"
+                                            },
+                                            {
+                                                "name": "who_am_i[4]"
+                                            },
+                                            {
+                                                "name": "who_am_i[3]"
+                                            },
+                                            {
+                                                "name": "who_am_i[2]"
+                                            },
+                                            {
+                                                "name": "who_am_i[1]"
+                                            },
+                                            {
+                                                "name": "who_am_i[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in1",
+                                "id": 15,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 1,
+                                "nets": [
+                                    {
+                                        "name": "init_done",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in2",
+                                "id": 16,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 2,
+                                "nets": [
+                                    {
+                                        "name": "who_am_i_ok",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in3",
+                                "id": 17,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 3,
+                                "nets": [
+                                    {
+                                        "name": "spi_err",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in4",
+                                "id": 18,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 4,
+                                "nets": [
+                                    {
+                                        "name": "roll_q9_7",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "roll_q9_7[15]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[14]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[13]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[12]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[11]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[10]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[9]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[8]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[7]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[6]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[5]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[4]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[3]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[2]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[1]"
+                                            },
+                                            {
+                                                "name": "roll_q9_7[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in5",
+                                "id": 19,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 5,
+                                "nets": [
+                                    {
+                                        "name": "pitch_q9_7",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "pitch_q9_7[15]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[14]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[13]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[12]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[11]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[10]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[9]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[8]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[7]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[6]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[5]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[4]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[3]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[2]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[1]"
+                                            },
+                                            {
+                                                "name": "pitch_q9_7[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in6",
+                                "id": 20,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 6,
+                                "nets": [
+                                    {
+                                        "name": "accel_x",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "accel_x[15]"
+                                            },
+                                            {
+                                                "name": "accel_x[14]"
+                                            },
+                                            {
+                                                "name": "accel_x[13]"
+                                            },
+                                            {
+                                                "name": "accel_x[12]"
+                                            },
+                                            {
+                                                "name": "accel_x[11]"
+                                            },
+                                            {
+                                                "name": "accel_x[10]"
+                                            },
+                                            {
+                                                "name": "accel_x[9]"
+                                            },
+                                            {
+                                                "name": "accel_x[8]"
+                                            },
+                                            {
+                                                "name": "accel_x[7]"
+                                            },
+                                            {
+                                                "name": "accel_x[6]"
+                                            },
+                                            {
+                                                "name": "accel_x[5]"
+                                            },
+                                            {
+                                                "name": "accel_x[4]"
+                                            },
+                                            {
+                                                "name": "accel_x[3]"
+                                            },
+                                            {
+                                                "name": "accel_x[2]"
+                                            },
+                                            {
+                                                "name": "accel_x[1]"
+                                            },
+                                            {
+                                                "name": "accel_x[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in7",
+                                "id": 21,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 7,
+                                "nets": [
+                                    {
+                                        "name": "accel_y",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "accel_y[15]"
+                                            },
+                                            {
+                                                "name": "accel_y[14]"
+                                            },
+                                            {
+                                                "name": "accel_y[13]"
+                                            },
+                                            {
+                                                "name": "accel_y[12]"
+                                            },
+                                            {
+                                                "name": "accel_y[11]"
+                                            },
+                                            {
+                                                "name": "accel_y[10]"
+                                            },
+                                            {
+                                                "name": "accel_y[9]"
+                                            },
+                                            {
+                                                "name": "accel_y[8]"
+                                            },
+                                            {
+                                                "name": "accel_y[7]"
+                                            },
+                                            {
+                                                "name": "accel_y[6]"
+                                            },
+                                            {
+                                                "name": "accel_y[5]"
+                                            },
+                                            {
+                                                "name": "accel_y[4]"
+                                            },
+                                            {
+                                                "name": "accel_y[3]"
+                                            },
+                                            {
+                                                "name": "accel_y[2]"
+                                            },
+                                            {
+                                                "name": "accel_y[1]"
+                                            },
+                                            {
+                                                "name": "accel_y[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_in8",
+                                "id": 22,
+                                "type": "DATA",
+                                "direction": "IN",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 15,
+                                "portIndex": 8,
+                                "nets": [
+                                    {
+                                        "name": "accel_z",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "accel_z[15]"
+                                            },
+                                            {
+                                                "name": "accel_z[14]"
+                                            },
+                                            {
+                                                "name": "accel_z[13]"
+                                            },
+                                            {
+                                                "name": "accel_z[12]"
+                                            },
+                                            {
+                                                "name": "accel_z[11]"
+                                            },
+                                            {
+                                                "name": "accel_z[10]"
+                                            },
+                                            {
+                                                "name": "accel_z[9]"
+                                            },
+                                            {
+                                                "name": "accel_z[8]"
+                                            },
+                                            {
+                                                "name": "accel_z[7]"
+                                            },
+                                            {
+                                                "name": "accel_z[6]"
+                                            },
+                                            {
+                                                "name": "accel_z[5]"
+                                            },
+                                            {
+                                                "name": "accel_z[4]"
+                                            },
+                                            {
+                                                "name": "accel_z[3]"
+                                            },
+                                            {
+                                                "name": "accel_z[2]"
+                                            },
+                                            {
+                                                "name": "accel_z[1]"
+                                            },
+                                            {
+                                                "name": "accel_z[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out0",
+                                "id": 23,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 0,
+                                "nets": [
+                                    {
+                                        "name": "vio_soft_rst_n",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out1",
+                                "id": 24,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 1,
+                                "nets": [
+                                    {
+                                        "name": "vio_reinit",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out2",
+                                "id": 25,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": false,
+                                "leftIndex": 0,
+                                "rightIndex": 0,
+                                "portIndex": 2,
+                                "nets": [
+                                    {
+                                        "name": "vio_filter_en",
+                                        "isBus": false
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "probe_out3",
+                                "id": 26,
+                                "type": "DATA",
+                                "direction": "OUT",
+                                "isVector": true,
+                                "leftIndex": 0,
+                                "rightIndex": 1,
+                                "portIndex": 3,
+                                "nets": [
+                                    {
+                                        "name": "vio_alpha_sel",
+                                        "isBus": true,
+                                        "subnets": [
+                                            {
+                                                "name": "vio_alpha_sel[1]"
+                                            },
+                                            {
+                                                "name": "vio_alpha_sel[0]"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V1 FPGA MPU-6500 — Trình diễn 3D Raw vs Bộ lọc Bù</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #131d31;
+      --panel-alt: #19253d;
+      --border: #263656;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --raw-roll: #22d3ee;
+      --filt-roll: #34d399;
+      --raw-pitch: #fbbf24;
+      --filt-pitch: #fb7185;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+    }
+    .title-block h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .title-block p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: #223354; border-color: #476291; }
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    button.primary:hover { background: #0369a1; }
+    button.active {
+      background: #0f766e;
+      border-color: #2dd4bf;
+      color: #fff;
+    }
+    .status-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .stat-val {
+      margin-top: 4px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .stat-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: Consolas, monospace;
+    }
+    .led-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .rgb-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28);
+      box-shadow: 0 0 8px currentColor;
+      display: inline-block;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .view-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .view-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+    .view-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .badge {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    canvas.view3d {
+      width: 100%;
+      height: 310px;
+      display: block;
+      background: radial-gradient(circle at 50% 45%, #162238 0%, #0b111e 100%);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .chart-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .chart-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 16px; height: 3px; display: inline-block; border-radius: 2px; }
+    canvas#waveCanvas {
+      width: 100%;
+      height: 205px;
+      display: block;
+      background: #0a101d;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .raw-log {
+      margin-top: 10px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #93c5fd;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-block">
+      <h1>Arty A7-35T + MPU-6500 — Trình diễn 3D Góc nghiêng thời gian thực</h1>
+      <p>Giao tiếp SPI Mode 0 (1 MHz) &bull; CORDIC Atan2 + Bộ lọc Bù Q9.15 trên FPGA &bull; UART 115200 baud (Web Serial)</p>
+    </div>
+    <div class="controls">
+      <button id="btnConnect" class="primary">Kết nối COM (115200)</button>
+      <button id="btnDemo" class="active">Chế độ Demo mô phỏng: BẬT</button>
+      <button id="btnShake">Mô phỏng rung lắc</button>
+      <button id="btnZero">Đặt 0 tham chiếu PC</button>
+      <button id="btnClear">Xóa đồ thị</button>
+    </div>
+  </header>
+
+  <section class="status-bar">
+    <div class="stat-card">
+      <div class="stat-label">Trạng thái kết nối</div>
+      <div id="txtConn" class="stat-val" style="font-size:15px;color:#38bdf8;">Demo mô phỏng</div>
+      <div id="txtRate" class="stat-sub">ID=0x70 | 10.0 Hz</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Roll (RR thô / RF lọc)</div>
+      <div id="txtRoll" class="stat-val" style="color:var(--filt-roll);">+000.00°</div>
+      <div id="txtRollSub" class="stat-sub">RR: +000.00° | Δ: 0.00°</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pitch (PR thô / PF lọc)</div>
+      <div id="txtPitch" class="stat-val" style="color:var(--filt-pitch);">+000.00°</div>
+      <div id="txtPitchSub" class="stat-sub">PR: +000.00° | Δ: 0.00°</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Trạng thái RGB LED (LD0–LD3)</div>
+      <div class="led-row" title="LD0-LD1 biểu thị |Roll|, LD2-LD3 biểu thị |Pitch|">
+        <span id="led0" class="rgb-dot" style="color:#22c55e;background:#22c55e;"></span>
+        <span id="led1" class="rgb-dot" style="color:#22c55e;background:#22c55e;"></span>
+        <span style="font-size:11.5px;color:var(--muted);">Roll</span>
+        <span style="width:8px;"></span>
+        <span id="led2" class="rgb-dot" style="color:#22c55e;background:#22c55e;"></span>
+        <span id="led3" class="rgb-dot" style="color:#22c55e;background:#22c55e;"></span>
+        <span style="font-size:11.5px;color:var(--muted);">Pitch</span>
+      </div>
+      <div id="txtLedDesc" class="stat-sub">Xanh ≤5° | Vàng 5–15° | Đỏ &gt;15°</div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="view-card">
+      <div class="view-head">
+        <h2>Góc thô từ Gia tốc kế (RR / PR — Chưa lọc)</h2>
+        <span id="badgeRaw" class="badge">RR=+0.00° PR=+0.00°</span>
+      </div>
+      <canvas id="canvasRaw" class="view3d"></canvas>
+    </div>
+
+    <div class="view-card">
+      <div class="view-head">
+        <h2>Góc sau Bộ lọc Bù trên FPGA (RF / PF — Đã lọc)</h2>
+        <span id="badgeFilt" class="badge" style="color:var(--filt-roll);">RF=+0.00° PF=+0.00°</span>
+      </div>
+      <canvas id="canvasFilt" class="view3d"></canvas>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-head">
+      <strong style="font-size:14.5px;">Đồ thị góc nghiêng theo thời gian thực (150 mẫu gần nhất)</strong>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--raw-roll);border-top:2px dashed var(--raw-roll);"></i>RR (Roll thô)</span>
+        <span><i class="swatch" style="background:var(--filt-roll);"></i>RF (Roll lọc)</span>
+        <span><i class="swatch" style="background:var(--raw-pitch);border-top:2px dashed var(--raw-pitch);"></i>PR (Pitch thô)</span>
+        <span><i class="swatch" style="background:var(--filt-pitch);"></i>PF (Pitch lọc)</span>
+      </div>
+    </div>
+    <canvas id="waveCanvas"></canvas>
+    <div id="rawLine" class="raw-log">Dữ liệu UART mới nhất: Đang chạy ở chế độ mô phỏng offline...</div>
+  </section>
+
+  <script>
+    (function () {
+      const MAX_HIST = 150;
+      const state = {
+        connected: false,
+        demoMode: true,
+        shakeBurst: 0,
+        zeroRR: 0, zeroRF: 0, zeroPR: 0, zeroPF: 0,
+        id: "70",
+        rr: 0, rf: 0, pr: 0, pf: 0,
+        pktCount: 0,
+        hz: 10.0,
+        lastHzTime: performance.now(),
+        lastHzPkts: 0,
+        hist: []
+      };
+
+      let port = null;
+      let reader = null;
+      let keepReading = false;
+
+      const btnConnect = document.getElementById("btnConnect");
+      const btnDemo = document.getElementById("btnDemo");
+      const btnShake = document.getElementById("btnShake");
+      const btnZero = document.getElementById("btnZero");
+      const btnClear = document.getElementById("btnClear");
+
+      const canvasRaw = document.getElementById("canvasRaw");
+      const canvasFilt = document.getElementById("canvasFilt");
+      const waveCanvas = document.getElementById("waveCanvas");
+
+      function resizeCanvas(c) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = c.clientWidth;
+        const h = c.clientHeight;
+        if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+          c.width = Math.round(w * dpr);
+          c.height = Math.round(h * dpr);
+        }
+        return dpr;
+      }
+
+      function rotVec(v, rollDeg, pitchDeg, yawDeg) {
+        const r = rollDeg * Math.PI / 180;
+        const p = pitchDeg * Math.PI / 180;
+        const y = yawDeg * Math.PI / 180;
+        const cr = Math.cos(r), sr = Math.sin(r);
+        const cp = Math.cos(p), sp = Math.sin(p);
+        const cy = Math.cos(y), sy = Math.sin(y);
+
+        // Rotate Roll around X
+        let x1 = v[0];
+        let y1 = v[1] * cr - v[2] * sr;
+        let z1 = v[1] * sr + v[2] * cr;
+
+        // Rotate Pitch around Y
+        let x2 = x1 * cp + z1 * sp;
+        let y2 = y1;
+        let z2 = -x1 * sp + z1 * cp;
+
+        // Fixed camera yaw so user sees board in isometric 3D
+        let x3 = x2 * cy - y2 * sy;
+        let y3 = x2 * sy + y2 * cy;
+        let z3 = z2;
+        return [x3, y3, z3];
+      }
+
+      function projectPoint(p3, w, h) {
+        // Isometric tilt camera (~32 deg elevation)
+        const el = 32 * Math.PI / 180;
+        const ce = Math.cos(el), se = Math.sin(el);
+        const rx = p3[0];
+        const ry = p3[1] * se - p3[2] * ce;
+        const rz = p3[1] * ce + p3[2] * se;
+        const dist = 6.0;
+        const scale = (Math.min(w, h) * 1.12) / (dist - rz * 0.35);
+        return {
+          x: w * 0.5 + rx * scale,
+          y: h * 0.54 + ry * scale,
+          z: rz
+        };
+      }
+
+      function drawBoard3D(canvas, rollDeg, pitchDeg, titleColor) {
+        const dpr = resizeCanvas(canvas);
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const camYaw = -38;
+
+        // Reference horizontal horizon ring on ground plane (z = -0.55)
+        ctx.save();
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.18)";
+        ctx.lineWidth = 1.2 * dpr;
+        for (let g = -1.6; g <= 1.61; g += 0.8) {
+          const pA = projectPoint(rotVec([g, -1.6, -0.55], 0, 0, camYaw), w, h);
+          const pB = projectPoint(rotVec([g,  1.6, -0.55], 0, 0, camYaw), w, h);
+          ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+          const pC = projectPoint(rotVec([-1.6, g, -0.55], 0, 0, camYaw), w, h);
+          const pD = projectPoint(rotVec([ 1.6, g, -0.55], 0, 0, camYaw), w, h);
+          ctx.beginPath(); ctx.moveTo(pC.x, pC.y); ctx.lineTo(pD.x, pD.y); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Define Arty PCB box (-1.35..1.35 x -0.95..0.95 x -0.07..0.07)
+        const bx = 1.32, by = 0.96, bz = 0.08;
+        const verts = [
+          [-bx, -by, -bz], [ bx, -by, -bz], [ bx,  by, -bz], [-bx,  by, -bz],
+          [-bx, -by,  bz], [ bx, -by,  bz], [ bx,  by,  bz], [-bx,  by,  bz]
+        ];
+        const tVerts = verts.map(v => rotVec(v, rollDeg, pitchDeg, camYaw));
+        const pVerts = tVerts.map(v => projectPoint(v, w, h));
+
+        const faces = [
+          { idx: [0, 3, 2, 1], color: "#1e293b", label: "bottom" },
+          { idx: [4, 5, 6, 7], color: "#0f766e", label: "top" },
+          { idx: [0, 1, 5, 4], color: "#134e4a", label: "front" },
+          { idx: [2, 3, 7, 6], color: "#115e59", label: "back" },
+          { idx: [0, 4, 7, 3], color: "#0d9488", label: "left" },
+          { idx: [1, 2, 6, 5], color: "#0d9488", label: "right" }
+        ];
+
+        // Painter's algorithm sort by average depth
+        faces.forEach(f => {
+          f.avgZ = f.idx.reduce((acc, i) => acc + pVerts[i].z, 0) / 4;
+        });
+        faces.sort((a, b) => a.avgZ - b.avgZ);
+
+        faces.forEach(f => {
+          ctx.beginPath();
+          f.idx.forEach((vi, k) => {
+            if (k === 0) ctx.moveTo(pVerts[vi].x, pVerts[vi].y);
+            else ctx.lineTo(pVerts[vi].x, pVerts[vi].y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = f.color;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.35)";
+          ctx.lineWidth = 1.3 * dpr;
+          ctx.stroke();
+        });
+
+        // Draw FPGA IC + MPU-6500 module on top surface if top face is facing up
+        const topNormal = rotVec([0, 0, 1], rollDeg, pitchDeg, camYaw);
+        const camDir = [0, Math.cos(24 * Math.PI / 180), Math.sin(24 * Math.PI / 180)];
+        const facingTop = (topNormal[0]*camDir[0] + topNormal[1]*camDir[1] + topNormal[2]*camDir[2]) > -0.15;
+        if (facingTop) {
+          function drawTopRect(x0, y0, x1, y1, zOff, fill, stroke) {
+            const pts = [
+              [x0, y0, zOff], [x1, y0, zOff], [x1, y1, zOff], [x0, y1, zOff]
+            ].map(v => projectPoint(rotVec(v, rollDeg, pitchDeg, camYaw), w, h));
+            ctx.beginPath();
+            pts.forEach((p, k) => k === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.closePath();
+            ctx.fillStyle = fill;
+            ctx.fill();
+            if (stroke) {
+              ctx.strokeStyle = stroke;
+              ctx.lineWidth = 1 * dpr;
+              ctx.stroke();
+            }
+          }
+          // Artix-7 FPGA chip center-right
+          drawTopRect(-0.22, -0.25, 0.35, 0.32, bz + 0.02, "#1e293b", "#64748b");
+          // MPU-6500 blue breakout connected at Pmod JA
+          drawTopRect(-1.12, -0.30, -0.58, 0.25, bz + 0.03, "#1d4ed8", "#93c5fd");
+          // MPU-6500 QFN MEMS IC on breakout
+          drawTopRect(-0.92, -0.10, -0.78, 0.05, bz + 0.04, "#0f172a", "#cbd5e1");
+          // RJ45 connector silver box
+          drawTopRect(0.65, -0.78, 1.24, -0.28, bz + 0.05, "#94a3b8", "#e2e8f0");
+        }
+
+        // Body coordinate axes from center (X=Roll axis red, Y=Pitch axis green, Z=Normal blue)
+        const origin = projectPoint(rotVec([0, 0, bz + 0.04], rollDeg, pitchDeg, camYaw), w, h);
+        const axes = [
+          { vec: [1.75, 0, bz + 0.04], col: "#ef4444", lbl: "+X (Roll)" },
+          { vec: [0, 1.45, bz + 0.04], col: "#22c55e", lbl: "+Y (Pitch)" },
+          { vec: [0, 0, 1.35],      col: "#38bdf8", lbl: "+Z" }
+        ];
+        axes.forEach(ax => {
+          const tip = projectPoint(rotVec(ax.vec, rollDeg, pitchDeg, camYaw), w, h);
+          ctx.beginPath();
+          ctx.moveTo(origin.x, origin.y);
+          ctx.lineTo(tip.x, tip.y);
+          ctx.strokeStyle = ax.col;
+          ctx.lineWidth = 2.4 * dpr;
+          ctx.stroke();
+
+          ctx.fillStyle = ax.col;
+          ctx.font = `600 ${Math.round(11.5 * dpr)}px Segoe UI, sans-serif`;
+          ctx.fillText(ax.lbl, tip.x + 5 * dpr, tip.y - 4 * dpr);
+        });
+
+        // Watermark numeric angle corner
+        ctx.fillStyle = titleColor;
+        ctx.font = `700 ${Math.round(13 * dpr)}px Consolas, monospace`;
+        ctx.fillText(`R: ${rollDeg >= 0 ? "+" : ""}${rollDeg.toFixed(2)}°  P: ${pitchDeg >= 0 ? "+" : ""}${pitchDeg.toFixed(2)}°`, 12 * dpr, h - 12 * dpr);
+      }
+
+      function drawWaveform() {
+        const dpr = resizeCanvas(waveCanvas);
+        const ctx = waveCanvas.getContext("2d");
+        const w = waveCanvas.width;
+        const h = waveCanvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 44 * dpr, padR = 14 * dpr, padT = 14 * dpr, padB = 22 * dpr;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+        const minDeg = -60, maxDeg = 60;
+
+        function yOf(deg) {
+          const cl = Math.max(minDeg, Math.min(maxDeg, deg));
+          return padT + ((maxDeg - cl) / (maxDeg - minDeg)) * ph;
+        }
+
+        // Grid lines
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        ctx.lineWidth = 1 * dpr;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `${Math.round(10.5 * dpr)}px Consolas, monospace`;
+        [-45, -30, -15, 0, 15, 30, 45].forEach(deg => {
+          const y = yOf(deg);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          if (deg === 0) {
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+            ctx.stroke();
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+          } else {
+            ctx.stroke();
+          }
+          ctx.fillText(`${deg}°`, 6 * dpr, y + 3.5 * dpr);
+        });
+
+        if (state.hist.length < 2) return;
+
+        function plotSeries(key, color, dashed, width) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width * dpr;
+          if (dashed) ctx.setLineDash([5 * dpr, 4 * dpr]);
+          state.hist.forEach((pt, idx) => {
+            const x = padL + (idx / (MAX_HIST - 1)) * pw;
+            const y = yOf(pt[key]);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        plotSeries("rr", "#22d3ee", true, 1.5);
+        plotSeries("pr", "#fbbf24", true, 1.5);
+        plotSeries("rf", "#34d399", false, 2.3);
+        plotSeries("pf", "#fb7185", false, 2.3);
+      }
+
+      function colorForAngle(absDeg) {
+        if (absDeg > 15.0) return "#ef4444";
+        if (absDeg > 5.0)  return "#eab308";
+        return "#22c55e";
+      }
+
+      function fmtDeg(v) {
+        const s = v >= 0 ? "+" : "-";
+        return s + Math.abs(v).toFixed(2).padStart(6, "0") + "°";
+      }
+
+      function pushSample(id, rr, rf, pr, pf, rawText) {
+        state.id = id;
+        state.rr = rr - state.zeroRR;
+        state.rf = rf - state.zeroRF;
+        state.pr = pr - state.zeroPR;
+        state.pf = pf - state.zeroPF;
+        state.pktCount++;
+
+        state.hist.push({
+          rr: state.rr, rf: state.rf,
+          pr: state.pr, pf: state.pf
+        });
+        if (state.hist.length > MAX_HIST) state.hist.shift();
+
+        const now = performance.now();
+        if (now - state.lastHzTime >= 500) {
+          state.hz = ((state.pktCount - state.lastHzPkts) * 1000) / (now - state.lastHzTime);
+          state.lastHzTime = now;
+          state.lastHzPkts = state.pktCount;
+        }
+
+        document.getElementById("txtRate").textContent = `ID=0x${state.id} | ${state.hz.toFixed(1)} Hz`;
+        document.getElementById("txtRoll").textContent = fmtDeg(state.rf);
+        document.getElementById("txtRollSub").textContent = `RR: ${fmtDeg(state.rr)} | Δ: ${Math.abs(state.rf - state.rr).toFixed(2)}°`;
+        document.getElementById("txtPitch").textContent = fmtDeg(state.pf);
+        document.getElementById("txtPitchSub").textContent = `PR: ${fmtDeg(state.pr)} | Δ: ${Math.abs(state.pf - state.pr).toFixed(2)}°`;
+        document.getElementById("badgeRaw").textContent = `RR=${state.rr.toFixed(2)}° PR=${state.pr.toFixed(2)}°`;
+        document.getElementById("badgeFilt").textContent = `RF=${state.rf.toFixed(2)}° PF=${state.pf.toFixed(2)}°`;
+        if (rawText) {
+          document.getElementById("rawLine").textContent = "Dữ liệu UART: " + rawText;
+        }
+
+        const cRoll = colorForAngle(Math.abs(state.rf));
+        const cPitch = colorForAngle(Math.abs(state.pf));
+        ["led0", "led1"].forEach(k => {
+          const el = document.getElementById(k);
+          el.style.color = cRoll;
+          el.style.background = cRoll;
+        });
+        ["led2", "led3"].forEach(k => {
+          const el = document.getElementById(k);
+          el.style.color = cPitch;
+          el.style.background = cPitch;
+        });
+      }
+
+      // Demo generator @ 10 Hz matching FPGA UART report cadence
+      let demoPhase = 0;
+      let demoRf = 0, demoPf = 0;
+      setInterval(() => {
+        if (!state.demoMode || state.connected) return;
+        demoPhase += 0.1;
+        const trueRoll = 24.0 * Math.sin(demoPhase * 0.75);
+        const truePitch = 14.0 * Math.cos(demoPhase * 0.52);
+        const vibAmp = state.shakeBurst > 0 ? 18.0 : 1.4;
+        if (state.shakeBurst > 0) state.shakeBurst--;
+        const noiseR = (Math.random() - 0.5) * 2.0 * vibAmp;
+        const noiseP = (Math.random() - 0.5) * 2.0 * vibAmp;
+        const rr = trueRoll + noiseR;
+        const pr = truePitch + noiseP;
+        // Complementary filter alpha = 31/32 approximation
+        demoRf = (31 / 32) * (demoRf + (trueRoll - demoRf) * 0.32) + (1 / 32) * rr;
+        demoPf = (31 / 32) * (demoPf + (truePitch - demoPf) * 0.32) + (1 / 32) * pr;
+
+        const simStr = `ID=70,RR=${fmtDeg(rr).replace("°","")},RF=${fmtDeg(demoRf).replace("°","")},PR=${fmtDeg(pr).replace("°","")},PF=${fmtDeg(demoPf).replace("°","")}`;
+        pushSample("70", rr, demoRf, pr, demoPf, simStr + " [DEMO]");
+      }, 100);
+
+      // Animation loop @ 60 fps
+      function frame() {
+        drawBoard3D(canvasRaw, state.rr, state.pr, "#22d3ee");
+        drawBoard3D(canvasFilt, state.rf, state.pf, "#34d399");
+        drawWaveform();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      async function connectSerial() {
+        if (!("serial" in navigator)) {
+          alert("Trình duyệt không hỗ trợ Web Serial API. Hãy mở bằng Microsoft Edge hoặc Google Chrome (qua http://localhost:8080 hoặc file://).");
+          return;
+        }
+        if (state.connected && port) {
+          keepReading = false;
+          try { if (reader) await reader.cancel(); } catch (_) {}
+          try { await port.close(); } catch (_) {}
+          port = null;
+          state.connected = false;
+          btnConnect.textContent = "Kết nối COM (115200)";
+          btnConnect.classList.remove("active");
+          document.getElementById("txtConn").textContent = state.demoMode ? "Demo mô phỏng" : "Đã ngắt kết nối";
+          return;
+        }
+        try {
+          port = await navigator.serial.requestPort();
+          await port.open({ baudRate: 115200 });
+          state.connected = true;
+          state.demoMode = false;
+          state.hist = [];
+          btnDemo.textContent = "Chế độ Demo mô phỏng: TẮT";
+          btnDemo.classList.remove("active");
+          btnConnect.textContent = "Ngắt kết nối COM";
+          btnConnect.classList.add("active");
+          document.getElementById("txtConn").textContent = "Đã kết nối COM (Live)";
+          document.getElementById("txtConn").style.color = "#22c55e";
+
+          const decoder = new TextDecoderStream();
+          const inputDone = port.readable.pipeTo(decoder.writable);
+          reader = decoder.readable.getReader();
+          keepReading = true;
+          let buf = "";
+          const rxRe = /ID=([0-9A-Fa-f]{2}),RR=([+-]\d+\.\d+),RF=([+-]\d+\.\d+),PR=([+-]\d+\.\d+),PF=([+-]\d+\.\d+)/;
+
+          while (keepReading) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              buf += value;
+              const lines = buf.split(/\r?\n/);
+              buf = lines.pop();
+              for (const line of lines) {
+                const m = rxRe.exec(line.trim());
+                if (m) {
+                  pushSample(m[1], parseFloat(m[2]), parseFloat(m[3]), parseFloat(m[4]), parseFloat(m[5]), line.trim());
+                }
+              }
+            }
+          }
+          await inputDone.catch(() => {});
+        } catch (err) {
+          console.error(err);
+          state.connected = false;
+          document.getElementById("txtConn").textContent = "Lỗi mở cổng COM";
+          document.getElementById("txtConn").style.color = "#ef4444";
+        }
+      }
+
+      btnConnect.addEventListener("click", connectSerial);
+      btnDemo.addEventListener("click", () => {
+        if (state.connected) return;
+        state.demoMode = !state.demoMode;
+        btnDemo.textContent = state.demoMode ? "Chế độ Demo mô phỏng: BẬT" : "Chế độ Demo mô phỏng: TẮT";
+        btnDemo.classList.toggle("active", state.demoMode);
+        document.getElementById("txtConn").textContent = state.demoMode ? "Demo mô phỏng" : "Chờ kết nối COM";
+        document.getElementById("txtConn").style.color = state.demoMode ? "#38bdf8" : "#94a3b8";
+      });
+      btnShake.addEventListener("click", () => { state.shakeBurst = 25; });
+      btnZero.addEventListener("click", () => {
+        state.zeroRR += state.rr;
+        state.zeroRF += state.rf;
+        state.zeroPR += state.pr;
+        state.zeroPF += state.pf;
+      });
+      btnClear.addEventListener("click", () => { state.hist = []; });
+    })();
+  </script>
+</body>
+</html>

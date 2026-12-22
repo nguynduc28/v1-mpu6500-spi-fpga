@@ -1,0 +1,190 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{vietnam}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{geometry}
+\usepackage{times}
+\usepackage{indentfirst}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{Thuật toán}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit}
+\usepackage{url}
+\usepackage{qrcode}
+\usepackage[hidelinks]{hyperref}
+
+% --- TIÊU ĐỀ CHƯƠNG IN HOA VÀ CĂN GIỮA ---
+\usepackage{titlesec}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\centering}
+  {CHƯƠNG \thechapter}
+  {20pt}
+  {\Huge}
+% ------------------------------------------
+
+% 1. Định nghĩa lại số Hình ảnh: Dùng số Ả-rập của chương (arabic) thay vì số La Mã
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+
+% 2. Làm tương tự cho Bảng biểu
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+
+% 3. Làm tương tự cho Phương trình toán học
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\geometry{left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+
+\setcounter{secnumdepth}{3}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{gray!10},
+    commentstyle=\color{teal},
+    keywordstyle=\color{blue},
+    numberstyle=\tiny\color{gray},
+    stringstyle=\color{orange!90!black},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    numbers=left,
+    numbersep=5pt,
+    frame=single,
+    framerule=0.5pt,
+    rulecolor=\color{black!40},
+    captionpos=b
+}
+\lstset{style=mystyle}
+
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+{\bfseries\Large HỌC VIỆN KỸ THUẬT MẬT MÃ}\\[8pt]
+{\large KHOA ĐIỆN TỬ VI MẠCH}\\[5pt]
+\hrule height 1pt
+\vspace{1.8cm}
+
+{\bfseries\LARGE BÁO CÁO THỰC TẬP CƠ SỞ 2}\\[14pt]
+
+\hrule height 1pt
+\vspace{1.2cm}
+
+{\large\bfseries Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T}\\[16pt]
+
+\begin{tabular}{p{6cm} p{6cm}}
+\textit{Sinh viên thực hiện:} & \textit{Giảng viên hướng dẫn:}\\[6pt]
+Nguyễn Trung Đức & Ths. Nguyễn Thanh Ngọc\\
+MSSV: DT070111 & \\[10pt]
+\end{tabular}
+
+\vspace{0.4cm}
+\includegraphics[width=6.5cm]{logohvmm.png}\\[1.2cm]
+
+{\large Ngày 29 tháng 12 năm 2026}\\[0.5cm]
+\end{center}
+\end{titlepage}
+
+\setcounter{page}{1}
+\renewcommand{\contentsname}{MỤC LỤC}
+\tableofcontents
+\newpage
+
+\chapter*{LỜI CẢM ƠN}
+\addcontentsline{toc}{chapter}{LỜI CẢM ƠN}
+
+Trong quá trình thực hiện đề tài ``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T'', em xin gửi lời cảm ơn sâu sắc tới cô Nguyễn Thanh Ngọc, người đã trực tiếp hướng dẫn, định hướng và góp ý cho em từ khâu phân tích yêu cầu, viết mã RTL đến khi đo kiểm trên board thực tế.
+
+Em cũng xin chân thành cảm ơn các thầy, cô trong khoa Điện tử Vi mạch đã truyền đạt những kiến thức nền tảng về thiết kế vi mạch số, ngôn ngữ Verilog HDL, giao tiếp ngoại vi và xử lý tín hiệu số. Nhờ những kiến thức đó, em mới có cơ sở để triển khai và kiểm chứng hệ thống trên phần mềm Vivado. Bên cạnh đó, em xin cảm ơn các anh chị sinh viên khóa trước đã chia sẻ nhiều kinh nghiệm thực tế khi làm việc với kit Arty A7-35T và trình bày báo cáo kỹ thuật.
+
+Mặc dù đã cố gắng hoàn thiện thiết kế và kiểm tra kỹ số liệu đo thực nghiệm, do giới hạn về thời gian và kinh nghiệm thiết kế phần cứng, báo cáo khó tránh khỏi thiếu sót. Em rất mong nhận được ý kiến nhận xét từ quý thầy cô để hoàn thiện thêm kiến thức cho các học phần tiếp theo.
+
+\newpage
+
+\chapter*{LỜI NÓI ĐẦU}
+\addcontentsline{toc}{chapter}{LỜI NÓI ĐẦU}
+
+Việc xác định góc nghiêng theo thời gian thực xuất hiện trong nhiều hệ thống điều khiển bay, robot tự hành và thiết bị tự cân bằng. Trên vi điều khiển thông thường, chương trình đọc cảm biến qua ngắt và tính hàm lượng giác bằng số dấu phẩy động theo chu trình tuần tự. Khi đưa bài toán này lên nền tảng FPGA, các khối giao tiếp ngoại vi và tính toán số học có thể hoạt động song song với độ trễ cố định ở mức nano-giây.
+
+Xuất phát từ yêu cầu của học phần Thực tập cơ sở 2, đề tài \textbf{V1: ``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T''} được thực hiện nhằm xây dựng trọn vẹn một hệ thống thu thập và xử lý tín hiệu quán tính bằng Verilog HDL. Thiết kế được kiểm chứng trên hai lớp: mô phỏng hành vi trên Vivado Simulator đối chiếu với mô hình toán học chuẩn 64-bit, và chạy thực tế trên kit Arty A7-35T thông qua lõi Vivado VIO/ILA cùng giao tiếp UART trên Vitis Serial Terminal.
+
+Báo cáo gồm 5 chương:
+\begin{itemize}
+    \item Chương I trình bày mục tiêu đề tài V1, lý do chọn cảm biến MPU-6500 cùng board Arty A7-35T và lộ trình triển khai.
+    \item Chương II trình bày cơ sở lý thuyết về FPGA Artix-7, cảm biến MEMS 6 trục, giao thức SPI Mode 0, thuật toán CORDIC và bộ lọc bù dấu phẩy tĩnh.
+    \item Chương III trình bày kết quả mô phỏng testbench trên Vivado Simulator, đánh giá độ trễ lõi xử lý, tài nguyên phân cấp, timing và công suất sau tổng hợp.
+    \item Chương IV trình bày quá trình lắp mạch thực tế, phân tích dạng sóng Vivado VIO/ILA và kết quả đo chống nhiễu qua cổng USB-UART trên Vitis Serial Terminal.
+    \item Chương V tổng kết những kết quả đạt được, phân tích sai số còn lại và nêu hướng phát triển mở rộng.
+\end{itemize}
+
+\newpage
+
+\renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+\newpage
+
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
+\newpage
+
+\chapter*{DANH MỤC TỪ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC TỪ VIẾT TẮT}
+\begin{center}
+    \begin{tabular}{l p{12cm}}
+        \textbf{BRAM}   & Block Random Access Memory \\
+        \textbf{CLB}    & Configurable Logic Block \\
+        \textbf{CORDIC} & Coordinate Rotation Digital Computer \\
+        \textbf{CS}     & Chip Select \\
+        \textbf{DLPF}   & Digital Low-Pass Filter \\
+        \textbf{DSP}    & Digital Signal Processing \\
+        \textbf{FF}     & Flip-Flop \\
+        \textbf{FPGA}   & Field-Programmable Gate Array \\
+        \textbf{FSM}    & Finite State Machine \\
+        \textbf{HDL}    & Hardware Description Language \\
+        \textbf{I2C}    & Inter-Integrated Circuit \\
+        \textbf{ILA}    & Integrated Logic Analyzer \\
+        \textbf{IMU}    & Inertial Measurement Unit \\
+        \textbf{IOB}    & Input/Output Block \\
+        \textbf{IP}     & Intellectual Property \\
+        \textbf{JTAG}   & Joint Test Action Group \\
+        \textbf{LSB}    & Least Significant Bit \\
+        \textbf{LUT}    & Look-Up Table \\
+        \textbf{MEMS}   & Micro-Electro-Mechanical Systems \\
+        \textbf{MISO}   & Master In Slave Out \\
+        \textbf{MOSI}   & Master Out Slave In \\
+        \textbf{MSB}    & Most Significant Bit \\
+        \textbf{PLL}    & Phase-Locked Loop \\
+        \textbf{Pmod}   & Peripheral Module \\
+        \textbf{RTL}    & Register Transfer Level \\
+        \textbf{SCLK}   & Serial Clock \\
+        \textbf{SPI}    & Serial Peripheral Interface \\
+        \textbf{UART}   & Universal Asynchronous Receiver-Transmitter \\
+        \textbf{VIO}    & Virtual Input/Output \\
+        \textbf{WHS}    & Worst Hold Slack \\
+        \textbf{WNS}    & Worst Negative Slack \\
+        \textbf{XDC}    & Xilinx Design Constraints \\
+    \end{tabular}
+\end{center}
+
+\include{section1}
+\include{section2}
+\include{section3}
+\include{section4}
+\include{section5}
+
+\include{references}
+\end{document}

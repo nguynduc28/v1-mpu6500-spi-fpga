@@ -1,0 +1,21 @@
+\chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+
+\section{Kết quả đạt được}
+Đề tài \textbf{V1} đã hoàn thành toàn bộ các mục tiêu từ thiết kế RTL bằng Verilog-2001, kiểm chứng mô phỏng trên Vivado Simulator đến chạy thực nghiệm trên kit Digilent Arty A7-35T kết hợp cảm biến IMU MPU-6500:
+\begin{itemize}
+    \item Thiết kế thành công IP SPI Master ở Mode 0 (1\,MHz) đọc burst đa byte liên tiếp và khối \texttt{mpu6500\_ctrl} tự động cấu hình 9 thanh ghi, xác nhận chính xác mã chip \texttt{WHO\_AM\_I = 0x70}.
+    \item Xây dựng khối tính góc dùng chung lõi CORDIC Vectoring 16 vòng, hiệu chuẩn gyro bias 256 mẫu và lọc bù dấu phẩy tĩnh: sai số mô phỏng dưới $0{,}005^\circ$ so với Float64, độ trễ xử lý cố định $430\,\text{ns}$, đóng timing ở xung nhịp 100\,MHz ($\text{WNS} = +0{,}988\,\text{ns}$) và phần lõi chức năng chỉ chiếm khoảng $7{,}6\%$ LUT cùng 3 khối DSP.
+    \item Kiểm chứng thực nghiệm trên Vivado VIO/ILA, UART (\texttt{COM12}, 115200\,baud), 4 đèn RGB PWM (\texttt{LD0--LD3}) và giao diện 3D Web Serial: bộ lọc bù loại bỏ gai nhiễu va đập, bám góc nghiêng thực mượt mà và cơ chế tự hiệu chuẩn giảm độ lệch tĩnh xuống dưới $0{,}05^\circ$.
+\end{itemize}
+
+\section{Hạn chế và hướng phát triển}
+Mặc dù hiệu chuẩn 256 mẫu lúc khởi động đã triệt tiêu độ lệch tĩnh ban đầu của con quay hồi chuyển, thiết kế còn hai giới hạn: giá trị bias mới tính một lần sau reset hoặc nhấn \texttt{BTN0} nên chưa tự cập nhật khi nhiệt độ chip thay đổi; ngoài ra MPU-6500 chỉ có 6 trục nên mới xác định được Roll và Pitch, chưa bù trôi góc xoay Yaw quanh trục $Z$.
+
+Hướng phát triển tiếp theo gồm: bổ sung mạch phát hiện trạng thái đứng yên để hiệu chuẩn lại bias chậm theo thời gian, kết nối thêm từ kế 3 trục (như MPU-9250) để xuất đủ ba góc Roll--Pitch--Yaw, và đóng gói khối điều khiển theo chuẩn bus AXI4-Lite để tích hợp vào hệ SoC MicroBlaze hoặc RISC-V.
+
+% Khoi ma QR ma nguon GitHub (se bo ghi chu va dien URL khi co link repo)
+% \begin{center}
+%     \vspace{0.5cm}
+%     \qrcode[height=2.8cm]{https://github.com/username/v1_mpu6500_spi_fpga} \\[6pt]
+%     {\small Mã nguồn RTL, testbench và tài liệu kỹ thuật trên GitHub}
+% \end{center}

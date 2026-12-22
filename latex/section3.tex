@@ -1,0 +1,74 @@
+\chapter{KẾT QUẢ MÔ PHỎNG VÀ TỔNG HỢP TRÊN VIVADO}
+
+\section{Kiểm chứng mô phỏng hành vi trên Vivado Simulator}
+Hệ thống được kiểm tra bằng bốn testbench độc lập trên Vivado Simulator (\texttt{xsim v2022.2}) phối hợp với mô hình hành vi cảm biến \texttt{mpu6500\_spi\_slave\_model.v}:
+\begin{itemize}
+    \item \texttt{tb\_spi\_master}: kiểm tra ghi thanh ghi, đọc mã định danh \texttt{WHO\_AM\_I = 0x70} và đọc burst đa byte liên tiếp.
+    \item \texttt{tb\_cordic\_atan2}: kiểm tra 20 vector phủ bốn góc phần tư và các trục tọa độ; sai số góc và độ lớn đều dưới $0{,}003^\circ$.
+    \item \texttt{tb\_tilt\_cal}: kiểm tra chu trình tự động hiệu chuẩn gyro bias (cả lúc khởi động và khi kích hoạt \texttt{cal\_restart}), xác nhận ngõ ra hội tụ về $0{,}000^\circ$ dù có độ lệch tĩnh lớn ở con quay.
+    \item \texttt{tb\_top\_v1\_mpu6500}: mô phỏng toàn hệ thống qua 80 chu kỳ lấy mẫu gồm các tư thế tĩnh, đáp ứng bậc bộ lọc bù và tích phân con quay động, thu đủ 26 khung ASCII trên đường dây UART.
+\end{itemize}
+
+Hình~\ref{fig:vivado_tcl} chụp trực tiếp cửa sổ Tcl Console khi chạy testbench toàn hệ thống \path{tb_top_v1_mpu6500}. Tất cả ca kiểm tra đều báo đạt với dòng kết thúc \texttt{ALL TESTS PASSED}. Khi đối chiếu 80 mẫu xuất ra \path{sim/logs/sim_angles.csv} với mô hình chuẩn dấu phẩy động 64-bit (\path{scripts/verify_angles.py}), sai số tuyệt đối cực đại chỉ là $0{,}0041^\circ$ cho góc Roll và $0{,}0030^\circ$ cho góc Pitch.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/vivado_03_sim_tcl.png}
+    \caption{Kết quả chạy mô phỏng \texttt{tb\_top\_v1\_mpu6500} trên Tcl Console của Vivado}
+    \label{fig:vivado_tcl}
+\end{figure}
+
+Trên cửa sổ dạng sóng Waveform (Hình~\ref{fig:vivado_wave}), các kênh góc thô (\texttt{roll\_acc\_q9\_7}, \allowbreak \texttt{pitch\_acc\_q9\_7}) và góc đã lọc (\texttt{roll\_q9\_7}, \allowbreak \texttt{pitch\_q9\_7}) được chuyển sang hiển thị dạng tương tự (Analog). Ở nửa đầu mô phỏng khi tắt bộ lọc (\texttt{sw[0]=1}), góc ra nhảy bậc tức thời theo giá trị gia tốc kế qua cả vùng góc lớn $+120^\circ$ và $-15^\circ$. Khi bật lại bộ lọc bù ở nửa sau, góc lọc hội tụ mượt từ $0^\circ$ lên tư thế nghiêng mới rồi tiếp tục bám đều theo vận tốc góc con quay.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/vivado_04_sim_wave.png}
+    \caption{Dạng sóng mô phỏng toàn hệ thống hiển thị dạng Analog cho 4 kênh góc nghiêng}
+    \label{fig:vivado_wave}
+\end{figure}
+
+\section{Độ trễ xử lý, tài nguyên và kết quả tổng hợp}
+Ở lần tổng hợp đầu tiên khi bộ lọc bù thực hiện tính toán tổ hợp liền mạch trong một chu kỳ clock, đường truyền logic tổ hợp quá sâu từ bộ nhân DSP qua các phép chuẩn hóa góc bị vi phạm timing ở tần số 100\,MHz ($\text{WNS} = -11{,}183\,\text{ns}$). Sau khi tách thành 4 chu kỳ xử lý tuần tự (pipeline) từ \texttt{ST\_FILT\_PRED} đến \texttt{ST\_FILT\_OUT}, thiết kế đạt đóng timing hoàn toàn ở bản dựng nền (Hình~\ref{fig:vivado_timing}) và cải thiện hơn nữa ở bản hoàn chỉnh sau khi bổ sung hiệu chuẩn gyro bias cùng đèn RGB PWM ($\text{WNS} = +0{,}988\,\text{ns}$, $\text{WHS} = +0{,}026\,\text{ns}$, 0 điểm lỗi).
+
+Tổng độ trễ xử lý phần cứng từ lúc nhận xong dữ liệu SPI (\texttt{data\_valid}) đến khi chốt góc mới (\texttt{angle\_valid}) đo được đúng bằng 43 chu kỳ clock ($430\,\text{ns}$ ở 100\,MHz), gồm hai lượt chạy CORDIC dùng chung cho Roll/Pitch và 4 chu kỳ của bộ lọc bù. Khoảng trễ này nhỏ hơn rất nhiều so với chu kỳ lấy mẫu $10\,\text{ms}$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/vivado_05_timing.png}
+    \caption{Báo cáo Design Timing Summary ở xung nhịp 100\,MHz trên Vivado (phiên bản nền; bản hoàn chỉnh đạt $\text{WNS}=+0{,}988\,\text{ns}$)}
+    \label{fig:vivado_timing}
+\end{figure}
+
+Hình~\ref{fig:vivado_util} minh họa chi tiết cây phân bổ tài nguyên ở phiên bản nền, còn thông số tổng hợp cuối cùng sau khi hoàn thiện toàn bộ chức năng được tóm tắt gọn trong Bảng~\ref{tab:synth_summary}. Phần logic chức năng do người thiết kế viết chỉ chiếm khoảng $7{,}61\%$ số LUT và $2{,}80\%$ số Flip-Flop của chip Artix-7; phần tài nguyên lớn còn lại chủ yếu phục vụ hai lõi debug \texttt{u\_ila\_0}, \texttt{u\_vio\_0} và \texttt{dbg\_hub}. Công suất tiêu thụ toàn chip đo trong \path{reports/power.rpt} (Hình~\ref{fig:vivado_power}) đạt $0{,}111\,\text{W}$ ở nhiệt độ tiếp giáp $25{,}5\,^\circ\text{C}$, nằm hoàn toàn trong vùng làm việc an toàn \cite{xilinx_ug901}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Tóm tắt kết quả tổng hợp, định thời và công suất bản hoàn chỉnh (100\,MHz)}
+    \label{tab:synth_summary}
+    \begin{tabularx}{\textwidth}{l c X}
+        \toprule
+        \textbf{Thông số đánh giá} & \textbf{Kết quả} & \textbf{Ghi chú} \\
+        \midrule
+        Độ dự phòng setup (WNS) & $+0{,}988\,\text{ns}$ & 0 điểm lỗi trên toàn mạch (WHS $= +0{,}026\,\text{ns}$) \\
+        Độ trễ lõi xử lý & $430\,\text{ns}$ & 43 chu kỳ clock từ \texttt{data\_valid} đến \texttt{angle\_valid} \\
+        Lõi RTL chức năng & 1582 LUT / 1164 FF & Chiếm $7{,}61\%$ LUT, $2{,}80\%$ FF và 3 khối DSP48E1 \\
+        Toàn thiết kế (gồm VIO/ILA) & 4452 LUT / 5798 FF & Chiếm $21{,}40\%$ LUT, $13{,}94\%$ FF và $14{,}5$ BRAM \\
+        Công suất ước tính & $0{,}111\,\text{W}$ & Nhiệt độ tiếp giáp ước tính $25{,}5\,^\circ\text{C}$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/vivado_06_utilization.png}
+    \caption{Báo cáo phân bổ tài nguyên phần cứng theo từng khối trên FPGA Artix-7}
+    \label{fig:vivado_util}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{images/vivado_07_power.png}
+    \caption{Báo cáo ước tính công suất và nhiệt độ chip trên Vivado}
+    \label{fig:vivado_power}
+\end{figure}

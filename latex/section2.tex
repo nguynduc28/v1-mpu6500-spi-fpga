@@ -1,0 +1,161 @@
+\chapter{CƠ SỞ LÝ THUYẾT VÀ THIẾT KẾ HỆ THỐNG}
+
+\section{Kiến trúc FPGA Artix-7 và nguyên lý cảm biến MEMS MPU-6500}
+\subsection{Nền tảng FPGA Xilinx Artix-7 (\texttt{xc7a35ticsg324-1L})}
+Chip Artix-7 trên board Arty A7-35T được tổ chức từ mảng các khối logic khả trình CLB (chứa bảng tra LUT6 và Flip-Flop), xen kẽ với các khối bộ nhớ Block RAM và khối nhân cộng chuyên dụng DSP48E1 \cite{xilinx_ug901,digilent_arty_a7}. Nhờ cấu trúc thực thi phần cứng song song ở xung nhịp 100\,MHz, hệ thống duy trì chu kỳ lấy mẫu 100\,Hz và xử lý lượng giác với độ trễ cố định, không phụ thuộc trình tự ngắt phần mềm.
+
+\subsection{Nguyên lý đo quán tính 6 trục trên MPU-6500}
+Vi mạch InvenSense MPU-6500 tích hợp gia tốc kế 3 trục và con quay hồi chuyển 3 trục kèm bộ chuyển đổi ADC 16-bit và bộ lọc thông thấp số DLPF lập trình được \cite{invensense_mpu6500_ds}. Ở dải đo $\pm 2g$, phép chiếu vector trọng trường lên ba trục $(a_x, a_y, a_z)$ cho biết trực tiếp góc nghiêng tĩnh nhưng dễ bị nhiễu khi có rung động cơ học. Ở dải đo $\pm 250^\circ/\text{s}$, con quay hồi chuyển cho tín hiệu mượt trong ngắn hạn nhưng sai số lệch điểm không (bias) sẽ gây trôi góc nếu tích phân độc lập trong thời gian dài.
+
+\section{Sơ đồ khối tổng thể hệ thống}
+Kiến trúc phần cứng trên FPGA được tổ chức như Hình~\ref{fig:block_diagram}. Mạch nhận xung 100\,MHz từ thạch anh trên board, đi qua hai Flip-Flop nối tiếp để đồng bộ tín hiệu reset, điều khiển giao tiếp SPI với MPU-6500 và tính góc nghiêng kèm khối tự động hiệu chuẩn gyro bias (256 mẫu đầu). Kết quả gồm cả góc thô (\texttt{RR/PR}) và góc qua bộ lọc bù (\texttt{RF/PF}) được gửi ra cổng USB-UART (115200\,baud), kết hợp 4 đèn đơn (\texttt{LED0--LED3}), 4 đèn RGB điều chế PWM (\texttt{LD0--LD3}) và hai lõi gỡ lỗi Vivado VIO/ILA.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_2_1_system_block.png}
+    \caption{Sơ đồ khối tổng thể hệ thống đọc IMU MPU-6500 và tính góc nghiêng trên Arty A7-35T}
+    \label{fig:block_diagram}
+\end{figure}
+
+Sau khi tổng hợp phân cấp trong Vivado 2022.2, cây cấu trúc mã nguồn thiết kế và sơ đồ khối RTL Elaborated thu được lần lượt như Hình~\ref{fig:vivado_sources} và Hình~\ref{fig:vivado_schematic}. Toàn bộ dự án gồm module đỉnh \texttt{top\_v1\_mpu6500}, các khối chức năng phân cấp và hai lõi debug \texttt{u\_vio\_0}, \texttt{u\_ila\_0}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.68\textwidth]{images/vivado_01_sources.png}
+    \caption{Cấu trúc phân cấp Design Sources của đề tài trong Vivado 2022.2}
+    \label{fig:vivado_sources}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/vivado_02_schematic.png}
+    \caption{Sơ đồ khối RTL Elaborated của khối \texttt{top\_v1\_mpu6500} (62 Cells, 16 I/O Ports)}
+    \label{fig:vivado_schematic}
+\end{figure}
+
+\section{Thiết kế IP SPI Master và bộ điều khiển MPU-6500}
+Khối \texttt{spi\_master} hoạt động theo chuẩn \textbf{SPI Mode 0} ($\text{CPOL}=0, \text{CPHA}=0$): chân \texttt{spi\_sclk} giữ mức thấp khi rảnh, bit nhận trên \texttt{spi\_miso} được lấy mẫu ở sườn lên SCLK và bit truyền trên \texttt{spi\_mosi} được dịch theo thứ tự MSB trước ở sườn xuống (Hình~\ref{fig:spi_timing}). Với $\text{CLK\_DIV}=50$ ở xung nhịp 100\,MHz, tần số SCLK tính theo công thức:
+\begin{equation}
+    f_{\text{SCLK}} = \frac{f_{\text{clk}}}{2 \times \text{CLK\_DIV}} = \frac{100\,\text{MHz}}{2 \times 50} = 1{,}0\,\text{MHz}
+\end{equation}
+Ngõ vào \texttt{cs\_hold} giữ \texttt{spi\_cs\_n} ở mức thấp xuyên suốt giữa byte địa chỉ và 14 byte dữ liệu trong mỗi lần đọc burst. Máy trạng thái FSM chèn thêm các pha \texttt{ST\_CS\_SETUP}, \texttt{ST\_CS\_HOLD} và \texttt{ST\_CS\_GAP} dài tối thiểu 1 chu kỳ SCLK ($1\,\mu\text{s}$) để thỏa mãn thông số $t_{\text{SU;CS}}$ và $t_{\text{HD;CS}}$ của MPU-6500 \cite{invensense_mpu6500_ds}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/fig_2_4_spi_timing.png}
+    \caption{Giản đồ định thời SPI Mode 0 ($\text{CPOL}=0, \text{CPHA}=0$) của khối \texttt{spi\_master}}
+    \label{fig:spi_timing}
+\end{figure}
+
+Khối \texttt{mpu6500\_ctrl} chạy trình tự khởi tạo 9 bước (Bảng~\ref{tab:mpu_regs}), kiểm tra mã thiết bị \texttt{WHO\_AM\_I} (\texttt{0x70}), sau đó duy trì chu kỳ 100\,Hz đọc burst 14 byte liên tiếp từ nhóm thanh ghi dữ liệu (\texttt{ACCEL\_XOUT\_H} đến \texttt{GYRO\_ZOUT\_L}) \cite{invensense_mpu6500_rm}. Cuối chuỗi xử lý, module \texttt{uart\_telemetry} chuyển đổi 4 giá trị góc định dạng Q9.7 (\texttt{RR}, \texttt{RF}, \texttt{PR}, \texttt{PF}) sang mã ASCII bằng phép trừ BCD tuần tự thay cho bộ chia phần cứng, rồi phát qua UART ở tốc độ 115200\,baud với tần suất 10 khung/giây.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Trình tự cấu hình các thanh ghi MPU-6500 trong \texttt{mpu6500\_ctrl}}
+    \label{tab:mpu_regs}
+    \begin{tabularx}{\textwidth}{c l c X}
+        \toprule
+        \textbf{Bước} & \textbf{Thanh ghi (Địa chỉ)} & \textbf{Giá trị} & \textbf{Mục đích cấu hình} \\
+        \midrule
+        1 & \texttt{PWR\_MGMT\_1 (0x6B)} & \texttt{0x80} & Reset toàn bộ thiết bị, chờ 100\,ms \\
+        2 & \texttt{SIGNAL\_PATH\_RESET (0x68)} & \texttt{0x07} & Reset đường dẫn tín hiệu cảm biến, chờ 100\,ms \\
+        3 & \texttt{PWR\_MGMT\_1 (0x6B)} & \texttt{0x01} & Đánh thức cảm biến, chọn nguồn clock PLL \\
+        4 & \texttt{USER\_CTRL (0x6A)} & \texttt{0x10} & Bật bit \texttt{I2C\_IF\_DIS} để khóa giao tiếp SPI \\
+        5 & \texttt{CONFIG (0x1A)} & \texttt{0x03} & Bộ lọc thông thấp DLPF băng thông 41\,Hz \\
+        6 & \texttt{SMPLRT\_DIV (0x19)} & \texttt{0x09} & Chia tần số lấy mẫu về $1\,\text{kHz}/(1+9) = 100\,\text{Hz}$ \\
+        7 & \texttt{GYRO\_CONFIG (0x1B)} & \texttt{0x00} & Dải đo con quay $\pm 250^\circ/\text{s}$ ($131\,\text{LSB}/(^\circ/\text{s})$) \\
+        8 & \texttt{ACCEL\_CONFIG (0x1C)} & \texttt{0x00} & Dải đo gia tốc $\pm 2g$ ($16384\,\text{LSB}/g$) \\
+        9 & \texttt{WHO\_AM\_I (0x75)} & Đọc (\texttt{0xF5}) & Xác nhận ID chip \texttt{0x70} (bật \texttt{LED1}) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Thuật toán CORDIC và Bộ lọc bù tính góc nghiêng}
+Từ ba thành phần gia tốc $(a_x, a_y, a_z)$ dạng số nguyên có dấu 16-bit, góc nghiêng Roll ($\phi_{\text{acc}}$) và Pitch ($\theta_{\text{acc}}$) được xác định theo hình học không gian:
+\begin{equation}
+    \phi_{\text{acc}} = \operatorname{atan2}(a_y,\, a_z)
+\end{equation}
+\begin{equation}
+    \theta_{\text{acc}} = \operatorname{atan2}\left(-a_x,\, \sqrt{a_y^2 + a_z^2}\right)
+\end{equation}
+
+Để tính $\operatorname{atan2}(y, x)$ và căn bậc hai $\sqrt{y^2 + z^2}$ không cần bộ chia phần cứng, lõi \texttt{cordic\_atan2} chạy thuật toán CORDIC Vectoring 16 vòng lặp \cite{volder1959cordic}. Đầu vào được mở rộng dấu lên 24-bit để giữ phần lẻ và xoay trước góc phần tư khi $x_{\text{in}} < 0$ nhằm đưa vector vào nửa mặt phẳng $[-90^\circ, +90^\circ]$. Ở vòng lặp thứ $i$:
+\begin{equation}
+    \begin{aligned}
+        x_{i+1} &= x_i + d_i (y_i \gg i),\\
+        y_{i+1} &= y_i - d_i (x_i \gg i),\\
+        z_{i+1} &= z_i + d_i \arctan(2^{-i}),\quad d_i = \operatorname{sgn}(y_i)
+    \end{aligned}
+\end{equation}
+Sau 16 vòng, góc hội tụ được làm tròn về định dạng \textbf{Q9.7} và độ lớn ngõ ra được bù hệ số khuếch đại CORDIC ($K_{16} \approx 1{,}647$) bằng phép nhân hằng số cố định trước khi tính góc Pitch.
+
+Nhằm lọc nhiễu rung động tần số cao từ gia tốc kế và bù sai số trôi của con quay hồi chuyển, ngõ ra sử dụng Bộ lọc bù tại chu kỳ $T_s = 0{,}01\,\text{s}$ \cite{higgins1975complementary}:
+\begin{equation}
+    \hat{\theta}_k = \alpha \left(\hat{\theta}_{k-1} + \omega_k T_s\right) + (1 - \alpha)\,\theta_{\text{acc}, k}
+\end{equation}
+Chọn $\alpha = 1 - 2^{-s}$ (mặc định $s=5$, tương ứng $\alpha = 31/32$), phương trình quy về các phép cộng, trừ và dịch bit trong miền số học \textbf{Q9.15}:
+\begin{equation}
+    \hat{\theta}_k = \theta_{\text{pred}, k} + \frac{\operatorname{wrap}(\theta_{\text{acc}, k} - \theta_{\text{pred}, k})}{2^s}, \quad \theta_{\text{pred}, k} = \hat{\theta}_{k-1} + \Delta\theta_{\text{gyro}, k}
+\end{equation}
+trong đó số gia góc $\Delta\theta_{\text{gyro}, k}$ được xấp xỉ từ vận tốc góc đã hiệu chuẩn $g_k^{\text{cal}}$ bằng phép nhân hằng số nguyên kết hợp dịch phải 10 bit (sai lệch quy đổi dưới $0{,}02\%$).
+
+Để triệt tiêu sai số lệch điểm không tĩnh (gyro bias) của từng chip MPU-6500 trước khi tích phân, khối \texttt{tilt\_estimator} tích hợp cơ chế tự động hiệu chuẩn 256 mẫu đầu ngay sau khi reset hoặc nhấn \texttt{BTN0} (\texttt{cal\_restart}). Trong khoảng $2{,}56\,\text{s}$ đầu khi cảm biến đứng yên, bộ tích lũy cộng dồn các mẫu $(g_x, g_y)$ rồi dịch phải 8 bit có làm tròn để thu độ lệch trung bình $(\bar{g}_x, \bar{g}_y)$, đồng thời giữ đèn \texttt{LD0--LD3} màu xanh dương. Sau khi hiệu chuẩn xong, mọi mẫu tiếp theo đều trừ đi độ lệch này ($g^{\text{cal}} = g - \bar{g}$) trước khi đưa vào bộ lọc bù. Bảng~\ref{tab:filter_compare} đối chiếu nhanh lý do chọn Bộ lọc bù thay cho Bộ lọc Kalman trong phạm vi đề tài V1.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{So sánh Bộ lọc bù và Bộ lọc Kalman trên nền tảng FPGA}
+    \label{tab:filter_compare}
+    \begin{tabularx}{\textwidth}{l X X}
+        \toprule
+        \textbf{Tiêu chí} & \textbf{Bộ lọc bù (Đã chọn)} & \textbf{Bộ lọc Kalman (1D/EKF)} \\
+        \midrule
+        Phép toán chính & Cộng, trừ, dịch bit ($\alpha = 1 - 2^{-s}$) & Nhân ma trận, chia / nghịch đảo hiệp phương sai \\
+        Tài nguyên FPGA & Thấp (dùng lại bộ cộng và ít DSP) & Cao (tốn nhiều DSP48E1 hoặc bộ chia thực) \\
+        Độ trễ xử lý & Cố định trong vài chu kỳ clock & Lớn hơn do chuỗi nhân chia ma trận \\
+        Phạm vi phù hợp & Tính 2 góc Roll/Pitch 100\,Hz dấu phẩy tĩnh & Hệ đa biến cần ước lượng trực tuyến bias động \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\begin{algorithm}[H]
+\caption{Thuật toán ước lượng góc nghiêng Roll/Pitch dùng chung một lõi CORDIC}
+\label{alg:tilt_estimator}
+\begin{algorithmic}[1]
+\Function{EstimateTilt}{$a_x, a_y, a_z, g_x, g_y, s$}
+    \State $(\phi_{\text{acc}},\, m_{yz}) \gets \text{CORDIC\_Vectoring}(a_z,\, a_y)$ \Comment{Lượt 1: tính Roll và độ lớn $m_{yz}$}
+    \State $(\theta_{\text{acc}},\, \_) \gets \text{CORDIC\_Vectoring}(m_{yz},\, -a_x)$ \Comment{Lượt 2: tính Pitch}
+    \If{chưa hiệu chuẩn xong hoặc tắt bộ lọc}
+        \State $\phi_{\text{state}} \gets \phi_{\text{acc}};\quad \theta_{\text{state}} \gets \theta_{\text{acc}}$
+    \Else
+        \State $\phi_{\text{pred}} \gets \text{Wrap180}(\phi_{\text{state}} + \Delta\phi_{\text{gyro}})$ \Comment{Giai đoạn 1: dự đoán góc}
+        \State $e_{\phi} \gets \text{Wrap180}(\phi_{\text{acc}} - \phi_{\text{pred}})$ \Comment{Giai đoạn 2: tính sai lệch}
+        \State $\phi_{\text{state}} \gets \text{Wrap180}(\phi_{\text{pred}} + (e_{\phi} \gg s))$ \Comment{Giai đoạn 3: cập nhật lọc bù}
+        \State (Tính tương tự cho $\theta_{\text{state}}$ từ $\theta_{\text{acc}}$ và $g_y^{\text{cal}}$)
+    \EndIf
+    \State \Return $\text{RoundQ9\_7}(\phi_{\text{state}}),\ \text{RoundQ9\_7}(\theta_{\text{state}})$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\section{Trích đoạn mã RTL cốt lõi}
+Đoạn mã Verilog dưới đây minh họa 3 giai đoạn xử lý tuần tự (pipeline) của bộ lọc bù trong module \texttt{tilt\_estimator.v}, giúp chia nhỏ chuỗi tính toán 24-bit để đạt timing 100\,MHz:
+
+\begin{lstlisting}[language=Verilog, caption={Pipeline bộ lọc bù trong \texttt{tilt\_estimator.v}}]
+ST_FILT_PRED: begin
+    roll_pred_reg  <= wrap_q15(roll_state_q15 + delta_roll_reg);
+    pitch_pred_reg <= wrap_q15(pitch_state_q15 + delta_pitch_reg);
+    state          <= ST_FILT_ERR;
+end
+ST_FILT_ERR: begin
+    roll_err_reg  <= wrap_q15(roll_acc_q15 - roll_pred_reg);
+    pitch_err_reg <= wrap_q15(pitch_acc_q15 - pitch_pred_reg);
+    state         <= ST_FILT_NEXT;
+end
+ST_FILT_NEXT: begin
+    roll_next_reg  <= wrap_q15(roll_pred_reg + (roll_err_reg >>> alpha_shift));
+    pitch_next_reg <= wrap_q15(pitch_pred_reg + (pitch_err_reg >>> alpha_shift));
+    state         <= ST_FILT_OUT;
+end
+\end{lstlisting}
