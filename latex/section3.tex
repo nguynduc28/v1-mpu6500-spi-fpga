@@ -1,15 +1,28 @@
 \chapter{KẾT QUẢ MÔ PHỎNG VÀ TỔNG HỢP TRÊN VIVADO}
 
 \section{Kiểm chứng mô phỏng hành vi trên Vivado Simulator}
-Hệ thống được kiểm tra bằng bốn testbench độc lập trên Vivado Simulator (\texttt{xsim v2022.2}) phối hợp với mô hình hành vi cảm biến \texttt{mpu6500\_spi\_slave\_model.v}:
-\begin{itemize}
-    \item \texttt{tb\_spi\_master}: kiểm tra ghi thanh ghi, đọc mã định danh \texttt{WHO\_AM\_I = 0x70} và đọc burst đa byte liên tiếp.
-    \item \texttt{tb\_cordic\_atan2}: kiểm tra 20 vector phủ bốn góc phần tư và các trục tọa độ; sai số góc và độ lớn đều dưới $0{,}003^\circ$.
-    \item \texttt{tb\_tilt\_cal}: kiểm tra chu trình tự động hiệu chuẩn gyro bias (cả lúc khởi động và khi kích hoạt \texttt{cal\_restart}), xác nhận ngõ ra hội tụ về $0{,}000^\circ$ dù có độ lệch tĩnh lớn ở con quay.
-    \item \texttt{tb\_top\_v1\_mpu6500}: mô phỏng toàn hệ thống qua 80 chu kỳ lấy mẫu gồm các tư thế tĩnh, đáp ứng bậc bộ lọc bù và tích phân con quay động, thu đủ 26 khung ASCII trên đường dây UART.
-\end{itemize}
+Để kiểm tra thiết kế trước khi nạp xuống mạch thật, hệ thống được mô phỏng bằng bốn testbench độc lập trên Vivado Simulator (\texttt{xsim v2022.2}) cùng mô hình cảm biến \texttt{mpu6500\_spi\_slave\_model.v}. Mô hình slave giả lập 9 thanh ghi cấu hình, cơ chế giữ chip select burst và trả về các vector gia tốc, con quay mẫu. Ngoài bước tự kiểm tra kết quả ngay trong testbench Verilog, chuỗi 80 mẫu đầu ra còn được lưu ra tệp CSV để đối chiếu với mô hình dấu phẩy động 64-bit (\path{scripts/verify_angles.py}).
 
-Hình~\ref{fig:vivado_tcl} chụp trực tiếp cửa sổ Tcl Console khi chạy testbench toàn hệ thống \path{tb_top_v1_mpu6500}. Tất cả ca kiểm tra đều báo đạt với dòng kết thúc \texttt{ALL TESTS PASSED}. Khi đối chiếu 80 mẫu xuất ra \path{sim/logs/sim_angles.csv} với mô hình chuẩn dấu phẩy động 64-bit (\path{scripts/verify_angles.py}), sai số tuyệt đối cực đại chỉ là $0{,}0041^\circ$ cho góc Roll và $0{,}0030^\circ$ cho góc Pitch.
+Bảng~\ref{tab:test_plan} tóm tắt nội dung kiểm thử của bốn testbench. Tất cả các ca từ giao thức SPI, tính toán CORDIC bốn góc phần tư, hiệu chuẩn gyro bias cho tới khung truyền UART đều cho kết quả đúng theo thiết kế.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Tổng hợp kịch bản kiểm thử mô phỏng trên Vivado Simulator}
+    \label{tab:test_plan}
+    \begin{tabularx}{\textwidth}{l X X}
+        \toprule
+        \textbf{Testbench} & \textbf{Phạm vi kiểm tra} & \textbf{Kết quả đạt được} \\
+        \midrule
+        \texttt{tb\_spi\_master} & Ghi đơn thanh ghi, đọc \texttt{WHO\_AM\_I = 0x70} và đọc burst đa byte liên tiếp & Đúng định thời Mode 0 và dữ liệu nhận về \\
+        \texttt{tb\_cordic\_atan2} & Kiểm tra 20 vector phủ bốn góc phần tư, các trục tọa độ và điểm gốc $(0,0)$ & Sai số góc và độ lớn dưới $0{,}003^\circ$ \\
+        \texttt{tb\_tilt\_cal} & Kiểm tra tự hiệu chuẩn bias tĩnh lúc khởi động và kích hoạt lại bằng \texttt{cal\_restart} & Triệt tiêu lệch tĩnh về $0{,}000^\circ$ sau hiệu chuẩn \\
+        \texttt{tb\_top\_v1\_mpu6500} & Mô phỏng 80 chu kỳ toàn hệ thống, lọc bù và thu 26 khung ASCII qua UART & \texttt{ALL TESTS PASSED}; lệch tối đa $0{,}0041^\circ$ Roll, $0{,}0030^\circ$ Pitch \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Hình~\ref{fig:vivado_tcl} chụp trực tiếp cửa sổ Tcl Console khi chạy testbench toàn hệ thống \path{tb_top_v1_mpu6500}. Tất cả ca kiểm tra đều báo đạt với dòng kết thúc \texttt{ALL TESTS PASSED}. Khi đối chiếu 80 mẫu xuất ra \path{sim/logs/sim_angles.csv} với chuẩn dấu phẩy động 64-bit, sai số tuyệt đối cực đại chỉ là $0{,}0041^\circ$ cho góc Roll và $0{,}0030^\circ$ cho góc Pitch.
 
 \begin{figure}[H]
     \centering
@@ -28,18 +41,40 @@ Trên cửa sổ dạng sóng Waveform (Hình~\ref{fig:vivado_wave}), các kênh
 \end{figure}
 
 \section{Độ trễ xử lý, tài nguyên và kết quả tổng hợp}
-Ở lần tổng hợp đầu tiên khi bộ lọc bù thực hiện tính toán tổ hợp liền mạch trong một chu kỳ clock, đường truyền logic tổ hợp quá sâu từ bộ nhân DSP qua các phép chuẩn hóa góc bị vi phạm timing ở tần số 100\,MHz ($\text{WNS} = -11{,}183\,\text{ns}$). Sau khi tách thành 4 chu kỳ xử lý tuần tự (pipeline) từ \texttt{ST\_FILT\_PRED} đến \texttt{ST\_FILT\_OUT}, thiết kế đạt đóng timing hoàn toàn ở bản dựng nền (Hình~\ref{fig:vivado_timing}) và cải thiện hơn nữa ở bản hoàn chỉnh sau khi bổ sung hiệu chuẩn gyro bias cùng đèn RGB PWM ($\text{WNS} = +0{,}988\,\text{ns}$, $\text{WHS} = +0{,}026\,\text{ns}$, 0 điểm lỗi).
+Ở lần tổng hợp đầu tiên khi bộ lọc bù thực hiện tính toán tổ hợp liền mạch trong một chu kỳ clock, đường truyền logic từ bộ nhân DSP qua các phép chuẩn hóa góc bị vi phạm timing ở tần số 100\,MHz ($\text{WNS} = -11{,}183\,\text{ns}$) do cộng trừ nối tiếp hai lần kiểm tra tràn góc $\pm 180^\circ$. Sau khi tách chuỗi tính toán này thành 4 chu kỳ xử lý tuần tự (pipeline) từ \texttt{ST\_FILT\_PRED} đến \texttt{ST\_FILT\_OUT}, thiết kế đạt đóng timing ngay ở bản dựng nền (Hình~\ref{fig:vivado_timing}) và tiếp tục giữ được biên độ an toàn sau khi bổ sung hiệu chuẩn gyro bias cùng đèn RGB PWM ($\text{WNS} = +0{,}988\,\text{ns}$, $\text{WHS} = +0{,}026\,\text{ns}$, 0 điểm lỗi).
 
-Tổng độ trễ xử lý phần cứng từ lúc nhận xong dữ liệu SPI (\texttt{data\_valid}) đến khi chốt góc mới (\texttt{angle\_valid}) đo được đúng bằng 43 chu kỳ clock ($430\,\text{ns}$ ở 100\,MHz), gồm hai lượt chạy CORDIC dùng chung cho Roll/Pitch và 4 chu kỳ của bộ lọc bù. Khoảng trễ này nhỏ hơn rất nhiều so với chu kỳ lấy mẫu $10\,\text{ms}$.
+Độ trễ xử lý phần cứng từ lúc nhận xong dữ liệu SPI (\texttt{data\_valid}) đến khi chốt góc mới (\texttt{angle\_valid}) đo được đúng bằng 43 chu kỳ clock ($430\,\text{ns}$ ở 100\,MHz), gồm hai lượt chạy CORDIC dùng chung cho Roll/Pitch và 4 chu kỳ của bộ lọc bù. Khoảng trễ này rất nhỏ so với chu kỳ lấy mẫu $10\,\text{ms}$, nên khối tính toán luôn xử lý xong trước khi có mẫu tiếp theo.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{images/vivado_05_timing.png}
-    \caption{Báo cáo Design Timing Summary ở xung nhịp 100\,MHz trên Vivado (phiên bản nền; bản hoàn chỉnh đạt $\text{WNS}=+0{,}988\,\text{ns}$)}
+    \caption{Báo cáo Design Timing Summary ở xung nhịp 100\,MHz trên Vivado (chụp ở bản nền; bản hoàn chỉnh đạt $\text{WNS}=+0{,}988\,\text{ns}$)}
     \label{fig:vivado_timing}
 \end{figure}
 
-Hình~\ref{fig:vivado_util} minh họa chi tiết cây phân bổ tài nguyên ở phiên bản nền, còn thông số tổng hợp cuối cùng sau khi hoàn thiện toàn bộ chức năng được tóm tắt gọn trong Bảng~\ref{tab:synth_summary}. Phần logic chức năng do người thiết kế viết chỉ chiếm khoảng $7{,}61\%$ số LUT và $2{,}80\%$ số Flip-Flop của chip Artix-7; phần tài nguyên lớn còn lại chủ yếu phục vụ hai lõi debug \texttt{u\_ila\_0}, \texttt{u\_vio\_0} và \texttt{dbg\_hub}. Công suất tiêu thụ toàn chip đo trong \path{reports/power.rpt} (Hình~\ref{fig:vivado_power}) đạt $0{,}111\,\text{W}$ ở nhiệt độ tiếp giáp $25{,}5\,^\circ\text{C}$, nằm hoàn toàn trong vùng làm việc an toàn \cite{xilinx_ug901}.
+Hình~\ref{fig:vivado_util} chụp cây phân bổ tài nguyên ở bản dựng nền, còn số liệu của bản hoàn chỉnh sau cùng từ \path{reports/utilization_hier.rpt} được liệt kê riêng giữa lõi RTL và các lõi debug trong Bảng~\ref{tab:util_hier} cùng Bảng~\ref{tab:synth_summary}. Phần logic chức năng chỉ chiếm khoảng $7{,}61\%$ số LUT và $2{,}80\%$ số Flip-Flop của chip Artix-7; phần tài nguyên lớn còn lại thuộc về các lõi \texttt{u\_ila\_0}, \texttt{u\_vio\_0} và \texttt{dbg\_hub}. Công suất tiêu thụ toàn chip trong \path{reports/power.rpt} (Hình~\ref{fig:vivado_power}) là $0{,}111\,\text{W}$ ở nhiệt độ tiếp giáp $25{,}5\,^\circ\text{C}$, nằm trong giới hạn nhiệt cho phép của Artix-7 \cite{xilinx_ug901}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Phân bổ tài nguyên phần cứng theo từng khối của bản hoàn chỉnh}
+    \label{tab:util_hier}
+    \begin{tabularx}{\textwidth}{l r r r r X}
+        \toprule
+        \textbf{Khối / Phân cấp} & \textbf{LUT} & \textbf{FF} & \textbf{BRAM} & \textbf{DSP} & \textbf{Vai trò} \\
+        \midrule
+        \texttt{top\_v1\_mpu6500} (logic đỉnh) & 64 & 37 & 0 & 0 & Đồng bộ I/O, đèn đơn và PWM RGB \\
+        \texttt{u\_mpu6500\_ctrl} & 208 & 309 & 0 & 0 & Điều khiển MPU-6500 và \texttt{spi\_master} \\
+        \texttt{u\_tilt\_estimator} & 1075 & 576 & 0 & 3 & Hiệu chuẩn bias, CORDIC và lọc bù \\
+        \texttt{u\_uart\_telemetry} & 235 & 242 & 0 & 0 & Chuyển đổi BCD và phát UART \\
+        \midrule
+        \textbf{Tổng lõi chức năng} & \textbf{1582} & \textbf{1164} & \textbf{0} & \textbf{3} & \textbf{$7{,}61\%$ LUT và $2{,}80\%$ FF toàn chip} \\
+        Lõi gỡ lỗi (VIO, ILA, \texttt{dbg\_hub}) & 2870 & 4634 & 14{,}5 & 0 & Phục vụ đo dạng sóng và VIO trực tiếp \\
+        \midrule
+        \textbf{Tổng toàn thiết kế} & \textbf{4452} & \textbf{5798} & \textbf{14{,}5} & \textbf{3} & \textbf{$21{,}40\%$ LUT và $13{,}94\%$ FF toàn chip} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
 
 \begin{table}[H]
     \centering
@@ -53,7 +88,6 @@ Hình~\ref{fig:vivado_util} minh họa chi tiết cây phân bổ tài nguyên �
         Độ dự phòng setup (WNS) & $+0{,}988\,\text{ns}$ & 0 điểm lỗi trên toàn mạch (WHS $= +0{,}026\,\text{ns}$) \\
         Độ trễ lõi xử lý & $430\,\text{ns}$ & 43 chu kỳ clock từ \texttt{data\_valid} đến \texttt{angle\_valid} \\
         Lõi RTL chức năng & 1582 LUT / 1164 FF & Chiếm $7{,}61\%$ LUT, $2{,}80\%$ FF và 3 khối DSP48E1 \\
-        Toàn thiết kế (gồm VIO/ILA) & 4452 LUT / 5798 FF & Chiếm $21{,}40\%$ LUT, $13{,}94\%$ FF và $14{,}5$ BRAM \\
         Công suất ước tính & $0{,}111\,\text{W}$ & Nhiệt độ tiếp giáp ước tính $25{,}5\,^\circ\text{C}$ \\
         \bottomrule
     \end{tabularx}

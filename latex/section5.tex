@@ -1,32 +1,40 @@
-\begingroup
-\titlespacing*{\chapter}{0pt}{4pt}{14pt}
 \chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
-\endgroup
 
-\section{Kết quả đạt được}
-Đề tài \textbf{V1} đã hoàn thành toàn bộ các mục tiêu từ thiết kế RTL bằng Verilog-2001, kiểm chứng mô phỏng trên Vivado Simulator đến chạy thực nghiệm trên kit Digilent Arty A7-35T kết hợp cảm biến IMU MPU-6500:
+\section{Đánh giá mức độ hoàn thành mục tiêu}
+Đề tài V1 đã thực hiện đầy đủ các nội dung từ thiết kế RTL bằng Verilog-2001, mô phỏng trên Vivado Simulator đến chạy thử nghiệm trên kit Digilent Arty A7-35T kết hợp cảm biến MPU-6500. Bảng~\ref{tab:goal_check} đối chiếu từng yêu cầu ban đầu ở Chương I với kết quả đo kiểm thu được.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Đối chiếu mục tiêu ban đầu với kết quả đạt được của đề tài V1}
+    \label{tab:goal_check}
+    \begin{tabularx}{\textwidth}{X X c}
+        \toprule
+        \textbf{Yêu cầu đề tài (Chương I)} & \textbf{Kết quả thực hiện và kiểm chứng} & \textbf{Đánh giá} \\
+        \midrule
+        Thiết kế IP SPI Master cấu hình tham số, đọc burst đa byte & Hoàn thành \texttt{spi\_master} (Mode 0, 1\,MHz), giữ ổn định $\overline{\text{CS}}$ qua \texttt{cs\_hold} & Đạt \\
+        Khởi tạo thanh ghi và đọc 6 trục MPU-6500 ở 100\,Hz & Tự động cấu hình 9 thanh ghi, xác nhận \texttt{WHO\_AM\_I = 0x70}, đọc burst 14 byte & Đạt \\
+        Tính Roll/Pitch bằng CORDIC và Bộ lọc bù phần cứng & Sai số mô phỏng $< 0{,}005^\circ$, trễ $430\,\text{ns}$, đóng timing 100\,MHz ($\text{WNS} = +0{,}988\,\text{ns}$) & Đạt \\
+        Kiểm chứng trên Arty A7-35T qua VIO/ILA, UART và LED & Đo VIO/ILA khớp mô phỏng, tự hiệu chuẩn bias giảm lệch $< 0{,}05^\circ$, thêm RGB LED và Web 3D & Đạt (có mở rộng) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Các kết quả chính thu được:
 \begin{itemize}
-    \setlength{\itemsep}{2pt}
-    \setlength{\parskip}{0pt}
-    \item Thiết kế thành công IP SPI Master ở Mode 0 (1\,MHz) đọc burst đa byte liên tiếp và khối \texttt{mpu6500\_ctrl} tự động cấu hình 9 thanh ghi, xác nhận chính xác mã chip \texttt{WHO\_AM\_I = 0x70}.
-    \item Xây dựng khối tính góc dùng chung lõi CORDIC Vectoring 16 vòng, hiệu chuẩn gyro bias 256 mẫu và lọc bù dấu phẩy tĩnh: sai số mô phỏng dưới $0{,}005^\circ$ so với Float64, độ trễ xử lý cố định $430\,\text{ns}$, đóng timing ở xung nhịp 100\,MHz ($\text{WNS} = +0{,}988\,\text{ns}$) và phần lõi chức năng chỉ chiếm khoảng $7{,}6\%$ LUT cùng 3 khối DSP.
-    \item Kiểm chứng thực nghiệm trên Vivado VIO/ILA, UART (\texttt{COM12}, 115200\,baud), 4 đèn RGB PWM (\texttt{LD0--LD3}) và giao diện 3D Web Serial: bộ lọc bù loại bỏ gai nhiễu va đập, bám góc nghiêng thực mượt mà và cơ chế tự hiệu chuẩn giảm độ lệch tĩnh xuống dưới $0{,}05^\circ$.
+    \item Thiết kế được mạch thu thập và tính góc nghiêng chạy hoàn toàn bằng phần cứng, phần logic chức năng chỉ chiếm khoảng $7{,}6\%$ LUT và 3 khối DSP trên Artix-7.
+    \item Khắc phục lỗi vi phạm định thời ban đầu bằng cách chia pipeline 4 chu kỳ cho bộ lọc bù, đồng thời thêm khối tự động hiệu chuẩn gyro bias 256 mẫu giúp giảm độ lệch tĩnh lúc đặt yên.
+    \item Bổ sung dãy đèn RGB PWM trên board và giao diện 3D Web Serial chạy offline qua \texttt{COM12} để quan sát trực tiếp hiệu quả chống nhiễu rung của bộ lọc.
 \end{itemize}
 
 \section{Hạn chế và hướng phát triển}
-Mặc dù hiệu chuẩn 256 mẫu lúc khởi động đã triệt tiêu độ lệch tĩnh ban đầu của con quay hồi chuyển, thiết kế còn hai giới hạn: giá trị bias mới tính một lần sau reset hoặc nhấn \texttt{BTN0} nên chưa tự cập nhật khi nhiệt độ chip thay đổi; ngoài ra MPU-6500 chỉ có 6 trục nên mới xác định được Roll và Pitch, chưa bù trôi góc xoay Yaw quanh trục $Z$.
+Mặc dù bước hiệu chuẩn 256 mẫu lúc khởi động đã giảm được độ lệch tĩnh ban đầu của con quay hồi chuyển, thiết kế hiện vẫn còn hai hạn chế: giá trị bias chỉ tính một lần sau khi reset hoặc bấm \texttt{BTN0} nên chưa tự cập nhật lại nếu cảm biến trôi theo nhiệt độ trong thời gian chạy dài; ngoài ra MPU-6500 chỉ có 6 trục nên mới tính được hai góc Roll và Pitch, chưa bù trôi cho góc xoay Yaw quanh trục $Z$.
 
-Hướng phát triển tiếp theo gồm: bổ sung mạch phát hiện trạng thái đứng yên để hiệu chuẩn lại bias chậm theo thời gian, kết nối thêm từ kế 3 trục (như MPU-9250) để xuất đủ ba góc Roll--Pitch--Yaw, và đóng gói khối điều khiển theo chuẩn bus AXI4-Lite để tích hợp vào hệ SoC MicroBlaze hoặc RISC-V.
+Trong các bước mở rộng sau này, có thể thêm mạch phát hiện trạng thái đứng yên để cập nhật lại bias định kỳ, dùng cảm biến 9 trục có từ kế (như MPU-9250) để đo đủ ba góc Roll--Pitch--Yaw, hoặc đóng gói các khối hiện có theo chuẩn bus AXI4-Lite để tích hợp vào hệ SoC dùng vi xử lý mềm.
 
-\vspace{0.2cm}
-\begin{center}
-\begin{minipage}[c]{0.17\textwidth}
-    \centering
-    \qrcode[height=1.75cm]{https://github.com/nguynduc28/v1-mpu6500-spi-fpga}
-\end{minipage}\hspace{0.35cm}%
-\begin{minipage}[c]{0.77\textwidth}
-    {\small\textbf{Mã nguồn và tài liệu trực tuyến (GitHub):}\\[3pt]
-    Bao gồm mã RTL, 4 testbench, giao diện 3D Web Serial, báo cáo tổng hợp Vivado và mã nguồn LaTeX:\\[2pt]
-    \url{https://github.com/nguynduc28/v1-mpu6500-spi-fpga}}
-\end{minipage}
-\end{center}
+% Khoi ma QR ma nguon GitHub (se bo ghi chu va dien URL khi co link repo)
+% \begin{center}
+%     \vspace{0.5cm}
+%     \qrcode[height=2.8cm]{https://github.com/nguynduc28/v1-mpu6500-spi-fpga} \\[6pt]
+%     {\small Mã nguồn RTL, testbench và tài liệu kỹ thuật trên GitHub}
+% \end{center}

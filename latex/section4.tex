@@ -1,7 +1,7 @@
 \chapter{KẾT QUẢ THỰC NGHIỆM TRÊN PHẦN CỨNG ARTY A7-35T}
 
 \section{Đấu nối phần cứng và điều khiển ngoại vi}
-Module cảm biến MPU-6500 được cấp nguồn 3{,}3\,V từ cổng Pmod JA của board Arty A7-35T và kết nối theo chuẩn SPI Mode 0 qua 4 dây tín hiệu như Bảng~\ref{tab:pin_mapping}. Thiết kế đồng thời ánh xạ sẵn các công tắc trượt, nút nhấn, 4 LED trạng thái và chân phát UART trên board (Bảng~\ref{tab:ui_mapping}) để thuận tiện theo dõi và chuyển chế độ lọc khi chạy thực tế. Hình~\ref{fig:hw_board} chụp trực tiếp hệ thống hoàn chỉnh gồm kit Arty A7-35T đang cấp nguồn qua Micro-USB nối với module MPU-6500 qua cổng Pmod JA trên bàn thí nghiệm.
+Module cảm biến MPU-6500 được cấp nguồn 3{,}3\,V từ cổng Pmod JA của board Arty A7-35T và kết nối theo chuẩn SPI Mode 0 qua 4 dây tín hiệu như Bảng~\ref{tab:pin_mapping}. Thiết kế đồng thời ánh xạ sẵn các công tắc trượt, nút nhấn, 4 LED đơn, 4 LED RGB và chân phát UART trên board (Bảng~\ref{tab:ui_mapping}) để thuận tiện theo dõi và chuyển chế độ lọc khi chạy thực tế. Hình~\ref{fig:hw_board} chụp trực tiếp hệ thống hoàn chỉnh gồm kit Arty A7-35T đang cấp nguồn qua Micro-USB nối với module MPU-6500 qua cổng Pmod JA trên bàn thí nghiệm.
 
 \begin{table}[H]
     \centering
@@ -52,6 +52,8 @@ Module cảm biến MPU-6500 được cấp nguồn 3{,}3\,V từ cổng Pmod JA
     \label{fig:hw_board}
 \end{figure}
 
+Khi kết nối mạch trên Windows với Vivado 2022.2, có hai lưu ý về môi trường chạy thực tế: khi mở Hardware Manager nếu gặp lỗi khởi động dịch vụ \texttt{cs\_server} làm kẹt kết nối JTAG, cần đặt tham số \texttt{labtools.enable\_cs\_server false} trong tệp \texttt{Vivado\_init.tcl} để nạp trực tiếp qua \texttt{hw\_server}; đồng thời cổng \texttt{COM12} chỉ cho phép một phần mềm mở tại một thời điểm, nên cần ngắt kết nối trên Vitis trước khi bật giao diện Web Serial.
+
 \section{Kiểm tra phần cứng trực tiếp bằng Vivado VIO và ILA}
 Sau khi nạp file \path{build/top_v1_mpu6500.bit} và file probes \path{build/top_v1_mpu6500.ltx} qua Hardware Manager, bảng điều khiển Vivado VIO (\texttt{hw\_vio\_1}, Hình~\ref{fig:hw_vio}) đọc trực tiếp trạng thái hoạt động bên trong FPGA khi cảm biến đặt trên bàn \cite{xilinx_ug908}. Các cờ trạng thái xác nhận hệ thống đã khởi tạo xong (\texttt{init\_done = 1}, \texttt{who\_am\_i\_ok = 1}, \texttt{spi\_err = 0}) với mã định danh \texttt{who\_am\_i = 0x70}, đồng thời gia tốc trục $Z$ xấp xỉ $1g$ và các góc nghiêng cập nhật liên tục ở biểu tượng Activity.
 
@@ -62,7 +64,7 @@ Sau khi nạp file \path{build/top_v1_mpu6500.bit} và file probes \path{build/t
     \label{fig:hw_vio}
 \end{figure}
 
-Để quan sát giao thức SPI trên đường dây thực và đo độ trễ tính toán bên trong chip, lõi Vivado ILA (\texttt{hw\_ila\_1}) được kích hoạt tại sườn lên của xung \texttt{data\_valid}. Hình~\ref{fig:hw_ila} chụp dạng sóng tại điểm trigger: xung vuông \texttt{spi\_sclk\_OBUF} chạy đều đặn, dữ liệu \texttt{spi\_miso\_IBUF} trả về liên tiếp và tại điểm kích hoạt xung \texttt{data\_valid} bật lên cập nhật bộ giá trị gia tốc và con quay mới. Ngay sau đó 43 chu kỳ clock ($430\,\text{ns}$), xung \texttt{angle\_valid} bật lên để chốt kết quả góc mới trước khi chân \texttt{spi\_cs\_n\_OBUF} kéo lên mức cao kết thúc phiên truyền.
+Để quan sát giao thức SPI trên đường dây thực và đo độ trễ tính toán bên trong chip, lõi Vivado ILA (\texttt{hw\_ila\_1}) được kích hoạt tại sườn lên của xung \texttt{data\_valid}. Hình~\ref{fig:hw_ila} chụp dạng sóng tại điểm trigger: xung vuông \texttt{spi\_sclk\_OBUF} chạy đều đặn, dữ liệu \texttt{spi\_miso\_IBUF} trả về liên tiếp và tại điểm kích hoạt xung \texttt{data\_valid} bật lên cập nhật bộ giá trị gia tốc và con quay mới. Ngay sau đó 43 chu kỳ clock ($430\,\text{ns}$), xung \texttt{angle\_valid} bật lên để chốt kết quả góc mới trước khi chân \texttt{spi\_cs\_n\_OBUF} kéo lên mức cao kết thúc phiên truyền. Thời gian trễ đo trên phần cứng khớp với kết quả mô phỏng.
 
 \begin{figure}[H]
     \centering
@@ -72,7 +74,7 @@ Sau khi nạp file \path{build/top_v1_mpu6500.bit} và file probes \path{build/t
 \end{figure}
 
 \section{Đo đạc góc nghiêng và khả năng chống nhiễu qua Vitis Serial Terminal}
-Luồng dữ liệu UART tốc độ 115200\,baud được thu trực tiếp trên \textbf{Vitis Serial Terminal} qua cổng \texttt{COM12} (10 khung/giây, bật bộ lọc bù với \texttt{SW0=0}). Hệ thống xuất song song cả góc thô từ gia tốc kế (\texttt{RR}, \texttt{PR}) lẫn góc qua bộ lọc bù (\texttt{RF}, \texttt{PF}). Thực nghiệm được chia thành 3 đoạn đo liên tiếp, mỗi đoạn ghi trong 5 giây:
+Luồng dữ liệu UART tốc độ 115200\,baud được thu trên Vitis Serial Terminal qua cổng \texttt{COM12} (10 khung/giây, bật bộ lọc bù với \texttt{SW0=0}). Hệ thống xuất song song cả góc thô từ gia tốc kế (\texttt{RR}, \texttt{PR}) lẫn góc qua bộ lọc bù (\texttt{RF}, \texttt{PF}). Thực nghiệm được chia thành 3 đoạn đo liên tiếp, mỗi đoạn ghi trong 5 giây và tóm tắt trong Bảng~\ref{tab:vitis_summary}.
 
 \subsection{Trạng thái đặt yên phẳng trên bàn (5 giây)}
 Hình~\ref{fig:vitis_static} cho thấy giai đoạn cảm biến nằm yên trên mặt bàn. Trong 1 giây đầu, góc Roll lọc \texttt{RF} hội tụ nhanh lên giá trị ổn định với độ dao động chỉ khoảng $\pm 0{,}02^\circ$, trong khi góc thô gia tốc kế \texttt{RR} và \texttt{PR} vẫn dao động nhẹ quanh vị trí cân bằng do nhiễu nền vốn có của cảm biến MEMS.
@@ -85,7 +87,7 @@ Hình~\ref{fig:vitis_static} cho thấy giai đoạn cảm biến nằm yên tr�
 \end{figure}
 
 \subsection{Thử nghiệm gõ rung mặt bàn chống nhiễu (5 giây)}
-Khi giữ cảm biến trên bàn và gõ nhẹ liên tiếp tạo rung động cơ học (Hình~\ref{fig:vitis_shake}), các xung va đập làm giá trị góc thô gia tốc kế bật gai nhiễu rất mạnh, vượt quá $170^\circ$ trên trục Roll và gần $65^\circ$ trên trục Pitch. Nhờ ưu tiên con quay hồi chuyển trong ngắn hạn ($\alpha = 31/32$), ngõ ra sau bộ lọc bù vẫn giữ ổn định, góc \texttt{RF} duy trì dưới $5^\circ$ và gần như miễn nhiễm với các xung rung.
+Khi giữ cảm biến trên bàn và gõ nhẹ liên tiếp tạo rung động cơ học (Hình~\ref{fig:vitis_shake}), các xung va đập làm giá trị góc thô gia tốc kế bật gai nhiễu mạnh, vượt quá $170^\circ$ trên trục Roll và gần $65^\circ$ trên trục Pitch. Nhờ ưu tiên con quay hồi chuyển trong ngắn hạn ($\alpha = 31/32$), ngõ ra sau bộ lọc bù vẫn giữ ổn định, góc \texttt{RF} duy trì dưới $5^\circ$ và ít bị ảnh hưởng bởi các xung rung.
 
 \begin{figure}[H]
     \centering
@@ -104,10 +106,26 @@ Khi giữ cảm biến trên bàn và gõ nhẹ liên tiếp tạo rung động 
     \label{fig:vitis_tilt}
 \end{figure}
 
-\section{Kiểm chứng hiệu chuẩn gyro bias và trình diễn 3D trực tuyến}
-Trước khi bổ sung bộ tự động hiệu chuẩn, độ lệch tĩnh sẵn có trên con quay tạo ra sai số xác lập khoảng $0{,}7^\circ$ giữa góc lọc \texttt{RF} và trung bình góc thô \texttt{RR} khi đặt cảm biến nằm yên. Sau khi nạp bitstream tích hợp bước hiệu chuẩn 256 mẫu đầu và kiểm tra lại luồng UART trên \texttt{COM12}, sai lệch xác lập giữa góc lọc (\texttt{RF}, \texttt{PF}) và trung bình góc gia tốc kế (\texttt{RR}, \texttt{PR}) giảm xuống còn khoảng $0{,}04^\circ\text{--}0{,}05^\circ$ với độ ổn định $\pm 0{,}01^\circ$, xác nhận cơ chế tự động bù bias hoạt động hiệu quả.
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Tổng hợp hành vi của hệ thống qua ba kịch bản đo thực tế trên Vitis Serial Terminal}
+    \label{tab:vitis_summary}
+    \begin{tabularx}{\textwidth}{l X X X}
+        \toprule
+        \textbf{Kịch bản đo} & \textbf{Góc thô (\texttt{RR/PR})} & \textbf{Góc lọc bù (\texttt{RF/PF})} & \textbf{Nhận xét} \\
+        \midrule
+        Đặt yên phẳng & Dao động nhẹ quanh vị trí cân bằng do nhiễu nền & Hội tụ mượt, giữ ổn định $\pm 0{,}02^\circ$ & Loại bỏ nhiễu lượng tử hóa ở trạng thái tĩnh \\
+        Gõ rung bàn & Bật đỉnh gai nhiễu $> 170^\circ$ (Roll) và $\sim 65^\circ$ (Pitch) & Giữ ổn định dưới $5^\circ$, không bị lật góc & Bộ lọc bù chống rung động va đập hiệu quả \\
+        Xoay nghiêng động & Biến thiên từ $-37^\circ$ sang $+50^\circ$ kèm nhiễu tay cầm & Bám sát chuyển động thực và mượt tại các điểm uốn & Đáp ứng nhanh, kích hoạt LED cảnh báo đúng ngưỡng $\pm 15^\circ$ \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
 
-Để phục vụ trình diễn trực quan song song với terminal văn bản, thư mục \texttt{web\_demo} cung cấp giao diện web độc lập (\path{imu_3d_viewer.html} và \path{start_3d_demo.bat}) sử dụng Web Serial API đọc luồng UART 115200\,baud từ \texttt{COM12} mà không cần cài thêm thư viện hay kết nối Internet. Hình~\ref{fig:web3d_live} chụp giao diện 3D đang chạy trực tiếp với board khi nghiêng Roll qua ngưỡng $15^\circ$ (cảnh báo Đỏ trên \texttt{LD0--LD1}) và nghiêng nhẹ Pitch ở mức $5\text{--}15^\circ$ (cảnh báo Vàng trên \texttt{LD2--LD3}), hiển thị đồng thời hai mô hình góc thô (\texttt{RR/PR}), góc lọc bù (\texttt{RF/PF}) và đồ thị thời gian thực.
+\section{Kiểm chứng hiệu chuẩn gyro bias và trình diễn 3D trực tuyến}
+Trước khi có bộ tự động hiệu chuẩn, độ lệch tĩnh sẵn có trên con quay gây ra sai lệch khoảng $0{,}7^\circ$ giữa góc lọc \texttt{RF} và trung bình góc thô \texttt{RR} khi đặt cảm biến nằm yên. Sau khi nạp bitstream có bước hiệu chuẩn 256 mẫu đầu và kiểm tra lại luồng UART trên \texttt{COM12}, độ lệch giữa góc lọc (\texttt{RF}, \texttt{PF}) và trung bình góc gia tốc kế (\texttt{RR}, \texttt{PR}) giảm xuống còn khoảng $0{,}04^\circ\text{--}0{,}05^\circ$ với độ dao động $\pm 0{,}01^\circ$.
+
+Để quan sát góc nghiêng trực quan hơn ngoài cửa sổ chữ, thư mục \texttt{web\_demo} chứa trang web độc lập (\path{imu_3d_viewer.html} và \path{start_3d_demo.bat}) viết bằng HTML5 Canvas và Web Serial API, chạy offline không cần cài đặt thêm thư viện. Giao diện đọc luồng UART 115200\,baud từ \texttt{COM12}, tách hai cặp góc \texttt{RR/PR} và \texttt{RF/PF}, vẽ hai mô hình board 3D cạnh nhau để so sánh trực tiếp độ ổn định của bộ lọc bù, kèm biểu đồ 150 mẫu gần nhất và dãy đèn chỉ thị đồng bộ với mạch. Hình~\ref{fig:web3d_live} chụp giao diện 3D đang nhận dữ liệu thật khi nghiêng Roll quá $15^\circ$ (báo Đỏ trên \texttt{LD0--LD1}) và nghiêng nhẹ Pitch ở mức $5\text{--}15^\circ$ (báo Vàng trên \texttt{LD2--LD3}).
 
 \begin{figure}[H]
     \centering
@@ -116,7 +134,7 @@ Trước khi bổ sung bộ tự động hiệu chuẩn, độ lệch tĩnh sẵ
     \label{fig:web3d_live}
 \end{figure}
 
-Trên phần cứng thực tế (Hình~\ref{fig:hw_rgb_leds}), bộ điều chế độ rộng xung PWM điều khiển bốn đèn RGB \texttt{LD0--LD3} cho màu sắc tách bạch ở độ sáng vừa phải, dễ quan sát qua camera: cặp \texttt{LD0--LD1} sáng Xanh lá khi góc Roll nằm trong vùng cân bằng $\le 5^\circ$, còn cặp \texttt{LD2--LD3} sáng Đỏ cùng đèn \texttt{LED3} (\texttt{LD7}) bật báo hiệu góc Pitch đang vượt ngưỡng $15^\circ$.
+Trên board Arty A7-35T (Hình~\ref{fig:hw_rgb_leds}), bộ điều chế độ rộng xung PWM điều khiển bốn đèn RGB \texttt{LD0--LD3} giúp màu đèn rõ và không bị lóa khi chụp ảnh: cặp \texttt{LD0--LD1} sáng Xanh lá khi góc Roll nằm trong vùng cân bằng $\le 5^\circ$, còn cặp \texttt{LD2--LD3} sáng Đỏ cùng đèn \texttt{LED3} (\texttt{LD7}) bật khi góc Pitch vượt ngưỡng $15^\circ$.
 
 \begin{figure}[H]
     \centering

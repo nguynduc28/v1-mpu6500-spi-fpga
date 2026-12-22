@@ -1,21 +1,21 @@
 \chapter{TỔNG QUAN ĐỀ TÀI}
 
 \section{Mục tiêu và yêu cầu của đề tài V1}
-Trong học phần Thực tập cơ sở 2, đề tài \textbf{V1} yêu cầu thiết kế một hệ thống phần cứng số hoàn chỉnh trên nền tảng FPGA để đọc cảm biến quán tính và tính góc nghiêng theo thời gian thực. Các nhiệm vụ chính gồm:
+Đề tài V1 trong học phần Thực tập cơ sở 2 yêu cầu thiết kế hệ thống số trên FPGA Digilent Arty A7-35T để đọc dữ liệu từ cảm biến quán tính 6 trục MPU-6500 qua giao tiếp SPI và tính góc nghiêng theo thời gian thực. Toàn bộ các khâu đọc cảm biến, tính lượng giác và lọc nhiễu được viết bằng mã mô tả phần cứng Verilog HDL với bốn yêu cầu chính:
 \begin{enumerate}
-    \item Thiết kế lõi IP SPI Master theo chuẩn Verilog-2001 hỗ trợ truyền và nhận đa byte liên tiếp (burst), cho phép cấu hình tần số SCLK bằng tham số và giữ ổn định thời gian thiết lập, thời gian giữ chân chọn chip ($\overline{\text{CS}}$).
-    \item Thực hiện chuỗi khởi tạo thanh ghi và đọc liên tục dữ liệu 6 trục (gia tốc kế 3 trục và con quay hồi chuyển 3 trục) từ cảm biến MPU-6500 ở tần số 100\,Hz.
-    \item Tính góc nghiêng Roll và Pitch hoàn toàn bằng phần cứng dấu phẩy tĩnh (Q9.7) thông qua thuật toán CORDIC kết hợp bộ lọc bù (Complementary Filter).
-    \item Kiểm chứng thiết kế ở cả mức mô phỏng trên Vivado Simulator (đối chiếu sai số với mô hình dấu phẩy động 64-bit) lẫn chạy trực tiếp trên kit Digilent Arty A7-35T cùng Vivado VIO/ILA và truyền thông USB-UART.
+    \item Xây dựng lõi IP SPI Master theo chuẩn Verilog-2001 hỗ trợ truyền nhận đa byte liên tiếp (burst), cho phép cấu hình tần số SCLK bằng tham số và giữ ổn định thời gian thiết lập, thời gian giữ chân chọn chip ($\overline{\text{CS}}$).
+    \item Tự động cấu hình thanh ghi khi khởi động và đọc liên tục ở tần số 100\,Hz toàn bộ sáu trục gia tốc kế và con quay hồi chuyển của MPU-6500.
+    \item Tính góc nghiêng Roll và Pitch bằng phần cứng dấu phẩy tĩnh (Q9.7) dựa trên thuật toán CORDIC kết hợp bộ lọc bù và khối tự động hiệu chuẩn lệch điểm không con quay.
+    \item Kiểm tra thiết kế qua mô phỏng trên Vivado Simulator (đối chiếu với mô hình dấu phẩy động 64-bit) và chạy thực nghiệm trên kit Arty A7-35T bằng Vivado VIO/ILA, cổng USB-UART, đèn RGB và giao diện trình diễn 3D.
 \end{enumerate}
 
-\section{Cơ sở chọn cảm biến MPU-6500 và nền tảng Arty A7-35T}
-Hệ thống triển khai trên kit Digilent Arty A7-35T sử dụng chip FPGA Artix-7 \texttt{xc7a35ticsg324-1L}. Board cung cấp sẵn nguồn xung nhịp 100\,MHz, 4 công tắc trượt (\texttt{SW0--SW3}), 4 đèn LED đơn (\texttt{LED0--LED3}), nút nhấn reset, mạch cầu USB-UART FTDI FT2232HQ và 4 đầu nối mở rộng Pmod 3{,}3\,V (\texttt{JA--JD}) \cite{digilent_arty_a7}.
+\section{Nền tảng phần cứng Arty A7-35T và cảm biến MPU-6500}
+Đo góc nghiêng động là bài toán cơ bản trong các mạch ổn định khung máy ảnh hoặc robot tự cân bằng. Đề tài sử dụng kit Digilent Arty A7-35T trang bị chip FPGA Artix-7 \texttt{xc7a35ticsg324-1L}. Trên board có sẵn thạch anh 100\,MHz, 4 công tắc trượt (\texttt{SW0--SW3}), 4 đèn LED đơn (\texttt{LED0--LED3}), 4 đèn LED RGB (\texttt{LD0--LD3}), nút nhấn điều khiển, cầu USB-UART FTDI FT2232HQ và 4 cổng mở rộng Pmod 3{,}3\,V (\texttt{JA--JD}) \cite{digilent_arty_a7}. Nhờ vậy, cảm biến nối trực tiếp vào cổng Pmod JA, trạng thái góc hiển thị qua các đèn LED trên mạch và dữ liệu gửi về máy tính qua một cáp Micro-USB duy nhất.
 
-Tên đề tài gợi ý ban đầu nhắc tới họ cảm biến MPU-6050, tuy nhiên theo datasheet của nhà sản xuất InvenSense, MPU-6050 chỉ hỗ trợ giao diện I2C \cite{invensense_mpu6500_ds}. Để thực hiện đúng yêu cầu xây dựng IP SPI Master, đề tài lựa chọn module \textbf{MPU-6500}. Đây là dòng nâng cấp dùng chung cấu trúc thanh ghi dữ liệu nhưng tích hợp đầy đủ giao thức SPI Mode 0 và Mode 3 (tối đa 1\,MHz với thanh ghi cấu hình và lên tới 20\,MHz khi đọc burst dữ liệu cảm biến). Khi bật bit \texttt{I2C\_IF\_DIS} trong thanh ghi \texttt{USER\_CTRL (0x6A)}, cảm biến sẽ khóa giao diện I2C và hoạt động ổn định thuần SPI qua cổng Pmod JA.
+Cảm biến đi kèm là mô-đun IMU 6 trục InvenSense MPU-6500, gồm gia tốc kế 3 trục và con quay hồi chuyển 3 trục với bộ chuyển đổi ADC 16-bit \cite{invensense_mpu6500_ds}. Chip này hỗ trợ chuẩn SPI Mode 0 và Mode 3 với tốc độ đọc dữ liệu burst lên tới 20\,MHz. Khi thiết kế ghi bit \texttt{I2C\_IF\_DIS} vào thanh ghi \texttt{USER\_CTRL}, giao diện I2C nội bộ được tắt để mạch chạy thuần SPI qua Pmod JA.
 
 \section{Lộ trình thiết kế và kiểm chứng}
-Quá trình thực hiện được chia thành 4 giai đoạn như Bảng~\ref{tab:roadmap}.
+Quá trình thực hiện đề tài được tổ chức thành 4 giai đoạn nối tiếp từ thiết kế logic đến thử nghiệm phần cứng thực tế (Bảng~\ref{tab:roadmap}).
 
 \begin{table}[H]
     \centering
@@ -27,9 +27,9 @@ Quá trình thực hiện được chia thành 4 giai đoạn như Bảng~\ref{t
         \textbf{Giai đoạn} & \textbf{Nội dung chính} & \textbf{Kết quả đạt được} \\
         \midrule
         1 & Viết RTL các khối \texttt{spi\_master}, \texttt{mpu6500\_ctrl}, \texttt{cordic\_atan2} & Mô phỏng từng khối vượt qua toàn bộ ca kiểm thử \\
-        2 & Tích hợp \texttt{tilt\_estimator}, \texttt{uart\_telemetry} (xuất Raw + Filtered) và \texttt{top\_v1\_mpu6500} & Đối chiếu mô hình Float64 đạt sai số $< 0{,}005^\circ$ \\
-        3 & Chia pipeline đóng timing 100\,MHz, gắn lõi ILA và VIO trên Vivado 2022.2 & Đạt $\text{WNS} = +0{,}988\,\text{ns}$, xuất file bitstream hoàn chỉnh \\
-        4 & Nạp mạch Arty A7-35T nối MPU-6500, đo bằng VIO/ILA và Vitis Serial Terminal & Đọc đúng \texttt{WHO\_AM\_I = 0x70}, giảm nhiễu rõ khi gõ rung \\
+        2 & Tích hợp \texttt{tilt\_estimator} (có hiệu chuẩn bias), \texttt{uart\_telemetry} và \texttt{top\_v1\_mpu6500} & Đối chiếu mô hình Float64 đạt sai số $< 0{,}005^\circ$ \\
+        3 & Chia pipeline đóng timing 100\,MHz, gắn lõi VIO/ILA và điều chế RGB LED trên Vivado 2022.2 & Đạt $\text{WNS} = +0{,}988\,\text{ns}$, xuất file bitstream hoàn chỉnh \\
+        4 & Nạp mạch Arty A7-35T nối MPU-6500, đo qua VIO/ILA, UART và giao diện 3D Web Serial & Đọc đúng \texttt{WHO\_AM\_I = 0x70}, lọc nhiễu rung và giảm lệch tĩnh hiệu quả \\
         \bottomrule
     \end{tabularx}
 \end{table}

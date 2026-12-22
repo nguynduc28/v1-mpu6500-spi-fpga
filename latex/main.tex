@@ -105,28 +105,28 @@ MSSV: DT070111 & \\[10pt]
 \chapter*{LỜI CẢM ƠN}
 \addcontentsline{toc}{chapter}{LỜI CẢM ƠN}
 
-Trong quá trình thực hiện đề tài ``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T'', em xin gửi lời cảm ơn sâu sắc tới cô Nguyễn Thanh Ngọc, người đã trực tiếp hướng dẫn, định hướng và góp ý cho em từ khâu phân tích yêu cầu, viết mã RTL đến khi đo kiểm trên board thực tế.
+Trong quá trình thực hiện đề tài ``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T'', em xin gửi lời cảm ơn tới cô Nguyễn Thanh Ngọc đã hướng dẫn và góp ý để em hoàn thành mạch thiết kế, mô phỏng và báo cáo thực tập.
 
-Em cũng xin chân thành cảm ơn các thầy, cô trong khoa Điện tử Vi mạch đã truyền đạt những kiến thức nền tảng về thiết kế vi mạch số, ngôn ngữ Verilog HDL, giao tiếp ngoại vi và xử lý tín hiệu số. Nhờ những kiến thức đó, em mới có cơ sở để triển khai và kiểm chứng hệ thống trên phần mềm Vivado. Bên cạnh đó, em xin cảm ơn các anh chị sinh viên khóa trước đã chia sẻ nhiều kinh nghiệm thực tế khi làm việc với kit Arty A7-35T và trình bày báo cáo kỹ thuật.
+Em cũng xin cảm ơn các thầy, cô trong khoa Điện tử Vi mạch đã giảng dạy các học phần thiết kế số, Verilog HDL và xử lý tín hiệu số. Những kiến thức này giúp em tiếp cận công cụ Vivado và làm việc với phần cứng FPGA thuận lợi hơn. Em cũng cảm ơn các anh chị khóa trước đã chia sẻ kinh nghiệm đo kiểm với kit Arty A7-35T.
 
-Mặc dù đã cố gắng hoàn thiện thiết kế và kiểm tra kỹ số liệu đo thực nghiệm, do giới hạn về thời gian và kinh nghiệm thiết kế phần cứng, báo cáo khó tránh khỏi thiếu sót. Em rất mong nhận được ý kiến nhận xét từ quý thầy cô để hoàn thiện thêm kiến thức cho các học phần tiếp theo.
+Do thời gian thực hiện có hạn và kinh nghiệm còn ít, báo cáo không tránh khỏi thiếu sót. Em mong nhận được nhận xét của quý thầy cô để hoàn thiện kiến thức cho các môn học sau.
 
 \newpage
 
 \chapter*{LỜI NÓI ĐẦU}
 \addcontentsline{toc}{chapter}{LỜI NÓI ĐẦU}
 
-Việc xác định góc nghiêng theo thời gian thực xuất hiện trong nhiều hệ thống điều khiển bay, robot tự hành và thiết bị tự cân bằng. Trên vi điều khiển thông thường, chương trình đọc cảm biến qua ngắt và tính hàm lượng giác bằng số dấu phẩy động theo chu trình tuần tự. Khi đưa bài toán này lên nền tảng FPGA, các khối giao tiếp ngoại vi và tính toán số học có thể hoạt động song song với độ trễ cố định ở mức nano-giây.
+Đo góc nghiêng theo thời gian thực là bài toán quen thuộc trong điều khiển robot, ổn định khung máy ảnh và thiết bị đo quán tính. Trên nền tảng FPGA, các khối đọc cảm biến, tính lượng giác và truyền dữ liệu có thể chạy song song với độ trễ cố định ở mức nanô giây.
 
-Xuất phát từ yêu cầu của học phần Thực tập cơ sở 2, đề tài \textbf{V1: ``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T''} được thực hiện nhằm xây dựng trọn vẹn một hệ thống thu thập và xử lý tín hiệu quán tính bằng Verilog HDL. Thiết kế được kiểm chứng trên hai lớp: mô phỏng hành vi trên Vivado Simulator đối chiếu với mô hình toán học chuẩn 64-bit, và chạy thực tế trên kit Arty A7-35T thông qua lõi Vivado VIO/ILA cùng giao tiếp UART trên Vitis Serial Terminal.
+Theo yêu cầu học phần Thực tập cơ sở 2, đề tài \textbf{V1} tập trung thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên kit Digilent Arty A7-35T bằng ngôn ngữ Verilog HDL. Toàn bộ thiết kế được kiểm tra qua mô phỏng Vivado Simulator (đối chiếu với mô hình dấu phẩy động 64-bit) trước khi nạp xuống board để đo kiểm bằng Vivado VIO/ILA và cổng USB-UART.
 
-Báo cáo gồm 5 chương:
+Nội dung báo cáo gồm 5 chương:
 \begin{itemize}
-    \item Chương I trình bày mục tiêu đề tài V1, lý do chọn cảm biến MPU-6500 cùng board Arty A7-35T và lộ trình triển khai.
-    \item Chương II trình bày cơ sở lý thuyết về FPGA Artix-7, cảm biến MEMS 6 trục, giao thức SPI Mode 0, thuật toán CORDIC và bộ lọc bù dấu phẩy tĩnh.
-    \item Chương III trình bày kết quả mô phỏng testbench trên Vivado Simulator, đánh giá độ trễ lõi xử lý, tài nguyên phân cấp, timing và công suất sau tổng hợp.
-    \item Chương IV trình bày quá trình lắp mạch thực tế, phân tích dạng sóng Vivado VIO/ILA và kết quả đo chống nhiễu qua cổng USB-UART trên Vitis Serial Terminal.
-    \item Chương V tổng kết những kết quả đạt được, phân tích sai số còn lại và nêu hướng phát triển mở rộng.
+    \item Chương I nêu yêu cầu đề tài V1, đặc điểm phần cứng của kit Arty A7-35T cùng cảm biến MPU-6500 và kế hoạch thực hiện.
+    \item Chương II trình bày kiến trúc FPGA Artix-7, giao thức SPI Mode 0, thuật toán CORDIC, bộ lọc bù dấu phẩy tĩnh và khối tự động hiệu chuẩn gyro bias.
+    \item Chương III tổng hợp kết quả chạy testbench trên Vivado Simulator cùng các số liệu tổng hợp tài nguyên, định thời và công suất.
+    \item Chương IV ghi lại quá trình nối mạch thực tế, đo dạng sóng trên Vivado VIO/ILA, thu dữ liệu UART qua Vitis Serial Terminal và trình diễn giao diện 3D.
+    \item Chương V đối chiếu kết quả đạt được với mục tiêu ban đầu, chỉ ra các hạn chế còn lại và hướng phát triển tiếp theo.
 \end{itemize}
 
 \newpage
