@@ -1,46 +1,31 @@
 \chapter{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
 
-\section{Đánh giá mức độ hoàn thành mục tiêu}
-Đề tài V1 đã thực hiện đầy đủ các nội dung từ thiết kế RTL bằng Verilog-2001, mô phỏng trên Vivado Simulator đến chạy thử nghiệm trên kit Digilent Arty A7-35T kết hợp cảm biến MPU-6500. Bảng~\ref{tab:goal_check} đối chiếu từng yêu cầu ban đầu ở Chương I với kết quả đo kiểm thu được.
+\section{Kết luận}
+Qua các lần thử trên kit Arty A7-35T, em đã đọc được dữ liệu từ MPU-6500 qua SPI và theo dõi hai góc Roll, Pitch trên máy tính. Khi nghiêng cảm biến sang hai phía, giá trị Roll thay đổi theo chiều nghiêng và kích hoạt các ngưỡng đèn LED trên bo mạch. Khi gõ lên mặt bàn, góc sau lọc dao động ít hơn góc tính trực tiếp từ gia tốc kế.
 
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Đối chiếu mục tiêu ban đầu với kết quả đạt được của đề tài V1}
-    \label{tab:goal_check}
-    \begin{tabularx}{\textwidth}{X X c}
-        \toprule
-        \textbf{Yêu cầu đề tài (Chương I)} & \textbf{Kết quả thực hiện và kiểm chứng} & \textbf{Đánh giá} \\
-        \midrule
-        Thiết kế IP SPI Master cấu hình tham số, đọc burst đa byte & Hoàn thành \texttt{spi\_master} (Mode 0, 1\,MHz), giữ ổn định $\overline{\text{CS}}$ qua \texttt{cs\_hold} & Đạt \\
-        Khởi tạo thanh ghi và đọc 6 trục MPU-6500 ở 100\,Hz & Tự động cấu hình 9 thanh ghi, xác nhận \texttt{WHO\_AM\_I = 0x70}, đọc burst 14 byte & Đạt \\
-        Tính Roll/Pitch bằng CORDIC và Bộ lọc bù phần cứng & Sai số mô phỏng $< 0{,}005^\circ$, trễ $430\,\text{ns}$, đóng timing 100\,MHz ($\text{WNS} = +0{,}988\,\text{ns}$) & Đạt \\
-        Kiểm chứng trên Arty A7-35T qua VIO/ILA, UART và LED & Đo VIO/ILA khớp mô phỏng, tự hiệu chuẩn bias giảm lệch $< 0{,}05^\circ$, thêm RGB LED và Web 3D & Đạt (có mở rộng) \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-Các kết quả chính thu được:
-\begin{itemize}
-    \item Thiết kế được mạch thu thập và tính góc nghiêng chạy hoàn toàn bằng phần cứng, phần logic chức năng chỉ chiếm khoảng $7{,}6\%$ LUT và 3 khối DSP trên Artix-7.
-    \item Khắc phục lỗi vi phạm định thời ban đầu bằng cách chia pipeline 4 chu kỳ cho bộ lọc bù, đồng thời thêm khối tự động hiệu chuẩn gyro bias 256 mẫu giúp giảm độ lệch tĩnh lúc đặt yên.
-    \item Bổ sung dãy đèn RGB PWM trên board và giao diện 3D Web Serial chạy offline qua \texttt{COM12} để quan sát trực tiếp hiệu quả chống nhiễu rung của bộ lọc.
-\end{itemize}
+Các bước kiểm chứng cũng đồng bộ từ mô phỏng sang phần cứng: bốn testbench đạt yêu cầu kiểm thử trên Vivado Simulator, lõi VIO xác nhận đúng mã định danh \texttt{0x70} và dạng sóng ILA đo được khoảng trễ xử lý 43 chu kỳ xung nhịp trùng khớp với mô phỏng. Do chưa đối chiếu với thước đo góc chuẩn, em chưa xác định được sai số đo thực tế của hệ thống.
 
 \section{Hạn chế và hướng phát triển}
-Mặc dù bước hiệu chuẩn 256 mẫu lúc khởi động đã giảm được độ lệch tĩnh ban đầu của con quay hồi chuyển, thiết kế hiện vẫn còn hai hạn chế: giá trị bias chỉ tính một lần sau khi reset hoặc bấm \texttt{BTN0} nên chưa tự cập nhật lại nếu cảm biến trôi theo nhiệt độ trong thời gian chạy dài; ngoài ra MPU-6500 chỉ có 6 trục nên mới tính được hai góc Roll và Pitch, chưa bù trôi cho góc xoay Yaw quanh trục $Z$.
+Từ mã nguồn hiện có và các lần đo đã thực hiện, thiết kế còn năm hạn chế chính:
+\begin{itemize}
+    \item \textbf{Chưa kiểm chứng với thước đo góc và thử nghiệm cùng tư thế:} Chưa có thiết bị tham chiếu chuẩn để đo sai số góc tuyệt đối; hai lần đo trước và sau hiệu chuẩn hiện thực hiện ở hai vị trí đặt khác nhau với số mẫu khác nhau nên chưa tách riêng được hoàn toàn hiệu quả của bước hiệu chuẩn.
+    \item \textbf{Ảnh hưởng của rung động mạnh:} Khi gõ rung mạnh lên mặt bàn, góc sau bộ lọc bù vẫn bị kéo dao động ngắn hạn (vượt $5^\circ$ ở một số mẫu) trước khi ổn định lại.
+    \item \textbf{Hiệu chuẩn bias chỉ chạy lúc khởi động:} Việc lấy trung bình 256 mẫu chỉ thực hiện một lần sau reset hoặc khi nhấn \texttt{BTN0}, chưa tự động cập nhật lại nếu độ lệch con quay thay đổi theo nhiệt độ khi chạy lâu.
+    \item \textbf{Giới hạn tính góc khi Roll qua biên $\pm 180^\circ$:} Khi góc Roll đi qua biên $\pm 180^\circ$, phép trừ hai góc có thể vượt phạm vi biểu diễn 24 bit, khiến kết quả sau lọc bị sai. Hướng khắc phục là mở rộng phép trừ lên 25 bit trước khi chuẩn hóa góc.
+    \item \textbf{Mức độ đóng gói khối SPI:} Module \texttt{spi\_master} hiện mới dừng ở mức lõi RTL có tham số hóa, chưa đóng gói thành Custom IP qua Vivado IP Packager.
+\end{itemize}
 
-Trong các bước mở rộng sau này, có thể thêm mạch phát hiện trạng thái đứng yên để cập nhật lại bias định kỳ, dùng cảm biến 9 trục có từ kế (như MPU-9250) để đo đủ ba góc Roll--Pitch--Yaw, hoặc đóng gói các khối hiện có theo chuẩn bus AXI4-Lite để tích hợp vào hệ SoC dùng vi xử lý mềm.
+Hướng phát triển tiếp theo là đo kiểm lại chế độ bật/tắt hiệu chuẩn ở cùng một tư thế với bàn xoay có vạch chia góc chuẩn, bổ sung cơ chế phát hiện đứng yên để cập nhật lại bias định kỳ và đóng gói khối SPI thành Custom IP hoàn chỉnh.
 
-\vspace{0.35cm}
+\vspace{0.3cm}
 \begin{center}
-\begin{minipage}[c]{0.18\textwidth}
+\begin{minipage}[c]{0.16\textwidth}
     \centering
-    \qrcode[height=2.1cm]{https://github.com/nguynduc28/v1-mpu6500-spi-fpga}
-\end{minipage}\hspace{0.4cm}%
-\begin{minipage}[c]{0.75\textwidth}
-    {\small\textbf{Mã nguồn và tài liệu trực tuyến (GitHub):}\\[3pt]
-    Bao gồm mã RTL, 4 testbench, giao diện 3D Web Serial, báo cáo tổng hợp Vivado và mã nguồn LaTeX:\\[2pt]
+    \qrcode[height=1.75cm]{https://github.com/nguynduc28/v1-mpu6500-spi-fpga}
+\end{minipage}\hspace{0.35cm}%
+\begin{minipage}[c]{0.76\textwidth}
+    {\small\textbf{Mã nguồn và tài liệu tham chiếu (GitHub):}\\[2pt]
+    Bao gồm mã RTL, bốn testbench, giao diện 3D Web Serial, báo cáo Vivado và mã nguồn LaTeX:\\[2pt]
     \url{https://github.com/nguynduc28/v1-mpu6500-spi-fpga}}
 \end{minipage}
 \end{center}

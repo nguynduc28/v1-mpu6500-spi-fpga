@@ -8,7 +8,7 @@
 \usepackage{xcolor}
 \usepackage{caption}
 \usepackage{geometry}
-\usepackage{times}
+\usepackage{mathptmx}
 \usepackage{indentfirst}
 \usepackage{tabularx}
 \usepackage{booktabs}
@@ -17,10 +17,11 @@
 \usepackage{algpseudocode}
 \floatname{algorithm}{Thuật toán}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+\usepackage{needspace}
 \usepackage{url}
 \usepackage{qrcode}
-\usepackage[hidelinks]{hyperref}
+\usepackage[colorlinks=true,linkcolor=blue!75!black,citecolor=red!75!black,urlcolor=magenta!80!black]{hyperref}
 
 % --- TIÊU ĐỀ CHƯƠNG IN HOA VÀ CĂN GIỮA ---
 \usepackage{titlesec}
@@ -42,9 +43,9 @@
 \renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
 \renewcommand{\thechapter}{\Roman{chapter}}
 \geometry{left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\renewcommand{\arraystretch}{1.2}
 
-\usepackage{newtxtext}
-\usepackage{newtxmath}
+\pagestyle{plain}
 
 \setcounter{secnumdepth}{3}
 \renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
@@ -52,23 +53,22 @@
 \renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
 
 \lstdefinestyle{mystyle}{
-    backgroundcolor=\color{gray!10},
-    commentstyle=\color{teal},
-    keywordstyle=\color{blue},
+    backgroundcolor=\color[RGB]{246,246,238},
+    commentstyle=\color{teal!80!black},
+    keywordstyle=\color{magenta!80!black},
     numberstyle=\tiny\color{gray},
-    stringstyle=\color{orange!90!black},
+    stringstyle=\color{purple!80!black},
     basicstyle=\ttfamily\small,
     breaklines=true,
     numbers=left,
-    numbersep=5pt,
-    frame=single,
-    framerule=0.5pt,
-    rulecolor=\color{black!40},
+    numbersep=8pt,
+    frame=none,
     captionpos=b
 }
 \lstset{style=mystyle}
 
 \begin{document}
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 \thispagestyle{empty}
 \begin{center}
@@ -96,58 +96,64 @@ MSSV: DT070111 & \\[10pt]
 {\large Ngày 29 tháng 12 năm 2026}\\[0.5cm]
 \end{center}
 \end{titlepage}
+\hypersetup{pageanchor=true}
 
 \setcounter{page}{1}
 \renewcommand{\contentsname}{MỤC LỤC}
-\tableofcontents
-\newpage
-
-\chapter*{LỜI CẢM ƠN}
-\addcontentsline{toc}{chapter}{LỜI CẢM ƠN}
-
-Trong quá trình thực hiện đề tài ``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T'', em xin gửi lời cảm ơn tới cô Nguyễn Thanh Ngọc đã hướng dẫn và góp ý để em hoàn thành mạch thiết kế, mô phỏng và báo cáo thực tập.
-
-Em cũng xin cảm ơn các thầy, cô trong khoa Điện tử Vi mạch đã giảng dạy các học phần thiết kế số, Verilog HDL và xử lý tín hiệu số. Những kiến thức này giúp em tiếp cận công cụ Vivado và làm việc với phần cứng FPGA thuận lợi hơn. Em cũng cảm ơn các anh chị khóa trước đã chia sẻ kinh nghiệm đo kiểm với kit Arty A7-35T.
-
-Do thời gian thực hiện có hạn và kinh nghiệm còn ít, báo cáo không tránh khỏi thiếu sót. Em mong nhận được nhận xét của quý thầy cô để hoàn thiện kiến thức cho các môn học sau.
-
+{\hypersetup{linkcolor=black}\tableofcontents}
 \newpage
 
 \chapter*{LỜI NÓI ĐẦU}
 \addcontentsline{toc}{chapter}{LỜI NÓI ĐẦU}
 
-Đo góc nghiêng theo thời gian thực là bài toán quen thuộc trong điều khiển robot, ổn định khung máy ảnh và thiết bị đo quán tính. Trên nền tảng FPGA, các khối đọc cảm biến, tính lượng giác và truyền dữ liệu có thể chạy song song với độ trễ cố định ở mức nanô giây.
+Trong quá trình học các môn chuyên ngành, em đã được làm quen với ngôn ngữ mô tả phần cứng Verilog và cách thiết kế mạch số trên FPGA. Ở học phần Thực tập cơ sở 2, em muốn tìm hiểu cách một mạch số giao tiếp với cảm biến và xử lý dữ liệu thu được từ một chuyển động thực tế. Vì vậy, em chọn đề tài \textbf{``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T''}.
 
-Theo yêu cầu học phần Thực tập cơ sở 2, đề tài \textbf{V1} tập trung thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên kit Digilent Arty A7-35T bằng ngôn ngữ Verilog HDL. Toàn bộ thiết kế được kiểm tra qua mô phỏng Vivado Simulator (đối chiếu với mô hình dấu phẩy động 64-bit) trước khi nạp xuống board để đo kiểm bằng Vivado VIO/ILA và cổng USB-UART.
+Trong bài thực tập này, em sử dụng kit Arty A7-35T để đọc dữ liệu gia tốc và vận tốc góc từ cảm biến MPU-6500 qua giao tiếp SPI. Từ các dữ liệu này, FPGA tính hai góc nghiêng Roll và Pitch. Kết quả được gửi về máy tính qua UART để em có thể theo dõi sự thay đổi của góc nghiêng trong quá trình thử nghiệm. Trên kit, các đèn LED RGB đổi màu theo độ nghiêng của cảm biến.
 
-Nội dung báo cáo gồm 5 chương:
-\begin{itemize}
-    \item Chương I nêu yêu cầu đề tài V1, đặc điểm phần cứng của kit Arty A7-35T cùng cảm biến MPU-6500 và kế hoạch thực hiện.
-    \item Chương II trình bày kiến trúc FPGA Artix-7, giao thức SPI Mode 0, thuật toán CORDIC, bộ lọc bù dấu phẩy tĩnh và khối tự động hiệu chuẩn gyro bias.
-    \item Chương III tổng hợp kết quả chạy testbench trên Vivado Simulator cùng các số liệu tổng hợp tài nguyên, định thời và công suất.
-    \item Chương IV ghi lại quá trình nối mạch thực tế, đo dạng sóng trên Vivado VIO/ILA, thu dữ liệu UART qua Vitis Serial Terminal và trình diễn giao diện 3D.
-    \item Chương V đối chiếu kết quả đạt được với mục tiêu ban đầu, chỉ ra các hạn chế còn lại và hướng phát triển tiếp theo.
-\end{itemize}
+Một vấn đề em quan tâm khi thực hiện đề tài là sự thay đổi của kết quả đo khi cảm biến bị rung. Để quan sát hiện tượng này, em đặt cảm biến trên bàn, gõ lên mặt bàn rồi so sánh góc tính trực tiếp từ gia tốc kế với góc sau khi qua bộ lọc bù. Qua lần thử này, em thấy rõ hơn ảnh hưởng của rung động đến kết quả đo và vai trò của bộ lọc trong quá trình xử lý dữ liệu.
+
+Em xin chân thành cảm ơn cô Ths. Nguyễn Thanh Ngọc đã hướng dẫn và hỗ trợ em trong quá trình thực hiện đề tài. Em rất mong nhận được những ý kiến góp ý của cô để hoàn thiện bài báo cáo và rút kinh nghiệm cho những lần thiết kế sau.
+
+\begin{flushright}
+\begin{tabular}{@{}c@{}}
+\textit{Hà Nội, ngày 29 tháng 12 năm 2026}\\[4pt]
+\textbf{Sinh viên thực hiện}\\[10pt]
+\textbf{Nguyễn Trung Đức}
+\end{tabular}
+\end{flushright}
 
 \newpage
 
+\clearpage
+\phantomsection
 \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
 \addcontentsline{toc}{chapter}{\listfigurename}
+{\hypersetup{linkcolor=black}
+\begingroup
+\setlength{\parskip}{0pt}
 \listoffigures
-\newpage
+\endgroup}
 
+\clearpage
+\phantomsection
 \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
 \addcontentsline{toc}{chapter}{\listtablename}
+{\hypersetup{linkcolor=black}
+\begingroup
+\setlength{\parskip}{0pt}
 \listoftables
-\newpage
+\endgroup}
+\clearpage
 
 \chapter*{DANH MỤC TỪ VIẾT TẮT}
 \addcontentsline{toc}{chapter}{DANH MỤC TỪ VIẾT TẮT}
+{\renewcommand{\arraystretch}{0.95}\small
 \begin{center}
     \begin{tabular}{l p{12cm}}
         \textbf{BRAM}   & Block Random Access Memory \\
         \textbf{CLB}    & Configurable Logic Block \\
         \textbf{CORDIC} & Coordinate Rotation Digital Computer \\
+        \textbf{CR}     & Carriage Return (\texttt{0x0D}) \\
         \textbf{CS}     & Chip Select \\
         \textbf{DLPF}   & Digital Low-Pass Filter \\
         \textbf{DSP}    & Digital Signal Processing \\
@@ -161,6 +167,7 @@ Nội dung báo cáo gồm 5 chương:
         \textbf{IOB}    & Input/Output Block \\
         \textbf{IP}     & Intellectual Property \\
         \textbf{JTAG}   & Joint Test Action Group \\
+        \textbf{LF}     & Line Feed (\texttt{0x0A}) \\
         \textbf{LSB}    & Least Significant Bit \\
         \textbf{LUT}    & Look-Up Table \\
         \textbf{MEMS}   & Micro-Electro-Mechanical Systems \\
@@ -169,6 +176,7 @@ Nội dung báo cáo gồm 5 chương:
         \textbf{MSB}    & Most Significant Bit \\
         \textbf{PLL}    & Phase-Locked Loop \\
         \textbf{Pmod}   & Peripheral Module \\
+        \textbf{PWM}    & Pulse-Width Modulation \\
         \textbf{RTL}    & Register Transfer Level \\
         \textbf{SCLK}   & Serial Clock \\
         \textbf{SPI}    & Serial Peripheral Interface \\
@@ -176,9 +184,10 @@ Nội dung báo cáo gồm 5 chương:
         \textbf{VIO}    & Virtual Input/Output \\
         \textbf{WHS}    & Worst Hold Slack \\
         \textbf{WNS}    & Worst Negative Slack \\
+        \textbf{WPWS}   & Worst Pulse Width Slack \\
         \textbf{XDC}    & Xilinx Design Constraints \\
     \end{tabular}
-\end{center}
+\end{center}}
 
 \include{section1}
 \include{section2}
