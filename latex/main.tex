@@ -1,0 +1,201 @@
+\documentclass[12pt,a4paper]{report}
+\usepackage[utf8]{vietnam}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{geometry}
+\usepackage{mathptmx}
+\usepackage{indentfirst}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\floatname{algorithm}{Thuật toán}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+\usepackage{needspace}
+\usepackage{url}
+\usepackage{qrcode}
+\usepackage[colorlinks=true,linkcolor=blue!75!black,citecolor=red!75!black,urlcolor=magenta!80!black]{hyperref}
+
+\usepackage{titlesec}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\centering}
+  {CHƯƠNG \thechapter}
+  {20pt}
+  {\Huge}
+
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\geometry{left=3cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\renewcommand{\arraystretch}{1.2}
+
+\pagestyle{plain}
+
+\setcounter{secnumdepth}{3}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color[RGB]{246,246,238},
+    commentstyle=\color{teal!80!black},
+    keywordstyle=\color{magenta!80!black},
+    numberstyle=\tiny\color{gray},
+    stringstyle=\color{purple!80!black},
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    numbers=left,
+    numbersep=8pt,
+    frame=none,
+    captionpos=b
+}
+\lstset{style=mystyle}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{0.4cm}
+{\Large HỌC VIỆN KỸ THUẬT MẬT MÃ}\\[1.1cm]
+{\large KHOA ĐIỆN TỬ VI MẠCH}\\[0.7cm]
+
+\includegraphics[width=5.4cm]{logohvmm.png}\\[1.6cm]
+
+\rule{\linewidth}{1.2pt}\\[0.9cm]
+{\bfseries\Huge Báo cáo Thực tập cơ sở 2}\\[0.55cm]
+{\large\bfseries Đề tài: Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T}\\[0.85cm]
+\rule{\linewidth}{1.2pt}\\[0.55cm]
+
+{\large\bfseries Môn học: Thực Tập cơ sở 2}\\[0.6cm]
+
+\begin{minipage}[t]{0.48\textwidth}
+\begin{flushleft}
+\large
+\textit{Sinh viên thực hiện:}\\[4pt]
+Nguyễn Trung Đức\\
+MSSV: DT070111
+\end{flushleft}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\begin{flushright}
+\large
+\textit{Giảng viên hướng dẫn:}\\[4pt]
+Ths. Nguyễn Thanh Ngọc
+\end{flushright}
+\end{minipage}
+
+\vfill
+{\large Ngày 29 tháng 12 năm 2026}\\[1.2cm]
+\end{center}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\setcounter{page}{1}
+\renewcommand{\contentsname}{MỤC LỤC}
+{\hypersetup{linkcolor=black}\tableofcontents}
+\newpage
+
+\chapter*{LỜI NÓI ĐẦU}
+\addcontentsline{toc}{chapter}{LỜI NÓI ĐẦU}
+
+Trong quá trình học các môn chuyên ngành, em đã được làm quen với ngôn ngữ mô tả phần cứng Verilog và cách thiết kế mạch số trên FPGA. Ở học phần Thực tập cơ sở 2, em muốn tìm hiểu cách một mạch số giao tiếp với cảm biến và xử lý dữ liệu thu được từ một chuyển động thực tế. Vì vậy, em chọn đề tài \textbf{``Thiết kế IP SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên nền tảng FPGA Arty A7-35T''}.
+
+Trong bài thực tập này, em sử dụng kit Arty A7-35T để đọc dữ liệu gia tốc và vận tốc góc từ cảm biến MPU-6500 qua giao tiếp SPI. Từ các dữ liệu này, FPGA tính hai góc nghiêng Roll và Pitch. Kết quả được gửi về máy tính qua UART để em có thể theo dõi sự thay đổi của góc nghiêng trong quá trình thử nghiệm. Trên kit, các đèn LED RGB đổi màu theo độ nghiêng của cảm biến.
+
+Một vấn đề em quan tâm khi thực hiện đề tài là sự thay đổi của kết quả đo khi cảm biến bị rung. Để quan sát hiện tượng này, em đặt cảm biến trên bàn, gõ lên mặt bàn rồi so sánh góc tính trực tiếp từ gia tốc kế với góc sau khi qua bộ lọc bù. Qua lần thử này, em thấy rõ hơn ảnh hưởng của rung động đến kết quả đo và vai trò của bộ lọc trong quá trình xử lý dữ liệu.
+
+Em xin chân thành cảm ơn cô Ths. Nguyễn Thanh Ngọc đã hướng dẫn và hỗ trợ em trong quá trình thực hiện đề tài. Em rất mong nhận được những ý kiến góp ý của cô để hoàn thiện bài báo cáo và rút kinh nghiệm cho những lần thiết kế sau.
+
+\begin{flushright}
+\begin{tabular}{@{}c@{}}
+\textit{Hà Nội, ngày 29 tháng 12 năm 2026}\\[4pt]
+\textbf{Sinh viên thực hiện}\\[10pt]
+\textbf{Nguyễn Trung Đức}
+\end{tabular}
+\end{flushright}
+
+\newpage
+
+\clearpage
+\phantomsection
+\renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+\addcontentsline{toc}{chapter}{\listfigurename}
+{\hypersetup{linkcolor=black}
+\begingroup
+\setlength{\parskip}{0pt}
+\listoffigures
+\endgroup}
+
+\clearpage
+\phantomsection
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\addcontentsline{toc}{chapter}{\listtablename}
+{\hypersetup{linkcolor=black}
+\begingroup
+\setlength{\parskip}{0pt}
+\listoftables
+\endgroup}
+\clearpage
+
+\chapter*{DANH MỤC TỪ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC TỪ VIẾT TẮT}
+{\renewcommand{\arraystretch}{0.95}\small
+\begin{center}
+    \begin{tabular}{l p{12cm}}
+        \textbf{BRAM}   & Block Random Access Memory \\
+        \textbf{CLB}    & Configurable Logic Block \\
+        \textbf{CORDIC} & Coordinate Rotation Digital Computer \\
+        \textbf{CR}     & Carriage Return (\texttt{0x0D}) \\
+        \textbf{CS}     & Chip Select \\
+        \textbf{DLPF}   & Digital Low-Pass Filter \\
+        \textbf{DSP}    & Digital Signal Processing \\
+        \textbf{FF}     & Flip-Flop \\
+        \textbf{FPGA}   & Field-Programmable Gate Array \\
+        \textbf{FSM}    & Finite State Machine \\
+        \textbf{HDL}    & Hardware Description Language \\
+        \textbf{I2C}    & Inter-Integrated Circuit \\
+        \textbf{ILA}    & Integrated Logic Analyzer \\
+        \textbf{IMU}    & Inertial Measurement Unit \\
+        \textbf{IOB}    & Input/Output Block \\
+        \textbf{IP}     & Intellectual Property \\
+        \textbf{JTAG}   & Joint Test Action Group \\
+        \textbf{LF}     & Line Feed (\texttt{0x0A}) \\
+        \textbf{LSB}    & Least Significant Bit \\
+        \textbf{LUT}    & Look-Up Table \\
+        \textbf{MEMS}   & Micro-Electro-Mechanical Systems \\
+        \textbf{MISO}   & Master In Slave Out \\
+        \textbf{MOSI}   & Master Out Slave In \\
+        \textbf{MSB}    & Most Significant Bit \\
+        \textbf{PLL}    & Phase-Locked Loop \\
+        \textbf{Pmod}   & Peripheral Module \\
+        \textbf{PWM}    & Pulse-Width Modulation \\
+        \textbf{RTL}    & Register Transfer Level \\
+        \textbf{SCLK}   & Serial Clock \\
+        \textbf{SPI}    & Serial Peripheral Interface \\
+        \textbf{UART}   & Universal Asynchronous Receiver-Transmitter \\
+        \textbf{VIO}    & Virtual Input/Output \\
+        \textbf{WHS}    & Worst Hold Slack \\
+        \textbf{WNS}    & Worst Negative Slack \\
+        \textbf{WPWS}   & Worst Pulse Width Slack \\
+        \textbf{XDC}    & Xilinx Design Constraints \\
+    \end{tabular}
+\end{center}}
+
+\include{section1}
+\include{section2}
+\include{section3}
+\include{section4}
+\include{section5}
+
+\include{references}
+\end{document}
