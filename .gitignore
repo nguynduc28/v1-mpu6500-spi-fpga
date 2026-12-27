@@ -1,0 +1,36 @@
+# Vivado & XSim generated directories and temp files
+vivado_proj/
+.Xil/
+xsim.dir/
+*.wdb
+*.wcfg
+*.log
+*.jou
+*.pb
+*.str
+*.backup.*
+
+# LaTeX build artifacts (keep final PDF in build/)
+latex/*.aux
+latex/*.bbl
+latex/*.blg
+latex/*.log
+latex/*.lof
+latex/*.lot
+latex/*.out
+latex/*.toc
+latex/*.fls
+latex/*.fdb_latexmk
+latex/*.synctex.gz
+latex/main.pdf
+
+# Scratch & raw hardware captures
+reports/ila_capture.csv
+reports/vivado_*.log
+reports/vivado_*.jou
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
