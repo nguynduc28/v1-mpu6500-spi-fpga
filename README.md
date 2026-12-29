@@ -1,4 +1,4 @@
-# Đề 10: Thiết kế khối SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên FPGA Arty A7-35T
+# Thiết kế khối SPI Master đọc cảm biến IMU MPU-6500 và tính góc nghiêng trên FPGA Arty A7-35T
 
 - **Sinh viên thực hiện:** Nguyễn Trung Đức (MSSV: `DT070111`)
 - **Giảng viên hướng dẫn:** Ths. Nguyễn Thanh Ngọc
